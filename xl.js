@@ -159,24 +159,24 @@
     }
     if (!T.length) return;
     const ws = wb.addWorksheet(safeName('자재추적', used), { views: [{ state: 'frozen', ySplit: 3, showGridLines: false }] });
-    const H = ['날짜', '업체', '용접사', '도면번호 (ISO)', 'Rev', '용접번호', 'BOM No', '품목', 'Size', 'Class', 'Short Code', 'Ident Code', 'Heat No.'];
-    ws.columns = [11, 12, 9, 24, 6, 9, 7, 22, 9, 7, 9, 17, 18].map(w => ({ width: w }));
+    const H = ['날짜', '업체', '용접사', '용접사 코드', '도면번호 (ISO)', 'Rev', '용접번호', 'BOM No', '품목', 'Size', 'Class', 'Short Code', 'Ident Code', 'Heat No.'];
+    ws.columns = [11, 12, 9, 9, 24, 6, 9, 7, 22, 9, 7, 9, 17, 18].map(w => ({ width: w }));
     ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0,
       margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 }, printTitlesRow: '3:3' };
-    put(ws, 'A1:M1', '자재 추적표 (용접별 자재 Heat No.)', { size: 14, bold: true, border: false, h: 'left' });
+    put(ws, 'A1:N1', '자재 추적표 (용접별 자재 Heat No.)', { size: 14, bold: true, border: false, h: 'left' });
     ws.getRow(1).height = 26;
     const d1 = reports.map(r => r.date).filter(Boolean).sort();
     const nW = new Set(T.map(([rep, r]) => rep.id + '|' + r.iso + '|' + r.weld)).size;
-    put(ws, 'A2:M2', (d1.length ? d1[0] + (d1[0] !== d1[d1.length - 1] ? ' ~ ' + d1[d1.length - 1] : '') : '') + '   /   용접 ' + nW + '개 · 자재 ' + T.filter(t => t[2]).length + '개', { size: 10, border: false, h: 'left' });
+    put(ws, 'A2:N2', (d1.length ? d1[0] + (d1[0] !== d1[d1.length - 1] ? ' ~ ' + d1[d1.length - 1] : '') : '') + '   /   용접 ' + nW + '개 · 자재 ' + T.filter(t => t[2]).length + '개', { size: 10, border: false, h: 'left' });
     H.forEach((h, k) => { const c = ws.getCell(3, k + 1); c.value = h; cellStyle(c, { bold: true, size: 9 }); c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F2F2' } }; });
     ws.getRow(3).height = 24;
     const Y = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF2CC' } };
     T.forEach(([rep, r, m], n) => {
-      const v = [rep.date, rep.company, rep.welder, r.dwg, r.rev, r.weld,
+      const v = [rep.date, rep.company, rep.welder, rep.welderCode || '', r.dwg, r.rev, r.weld,
         m ? m.no : '', m ? (m.nm || codeName(m.t || '')) : '(자재 선택 안 함)', m ? m.size : '', m ? m.cls : '', m ? m.t : '', m ? m.id : '', m ? m.h : ''];
-      v.forEach((x, k) => { const c = ws.getCell(4 + n, k + 1); c.value = x == null ? '' : String(x); cellStyle(c, { size: 9, h: k === 7 ? 'left' : 'center' }); });
-      if (!m || !m.h) ws.getCell(4 + n, 13).fill = Y;
-      if (!m) ws.getCell(4 + n, 8).fill = Y;
+      v.forEach((x, k) => { const c = ws.getCell(4 + n, k + 1); c.value = x == null ? '' : String(x); cellStyle(c, { size: 9, h: k === 8 ? 'left' : 'center' }); });
+      if (!m || !m.h) ws.getCell(4 + n, 14).fill = Y;
+      if (!m) ws.getCell(4 + n, 9).fill = Y;
     });
     ws.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3 + T.length, column: H.length } };
   }
@@ -201,5 +201,49 @@
     return wb;
   }
 
+  // 배관 크기 글자 → 숫자 인치 (2.1/2" → 2.5, 3/4" → 0.75)
+  function toDI(s) {
+    const t = String(s || '').replace(/["\s]/g, '');
+    let m = /^(\d+)\.(\d+)\/(\d+)$/.exec(t); if (m) return +m[1] + m[2] / m[3];
+    m = /^(\d+)-(\d+)\/(\d+)$/.exec(t); if (m) return +m[1] + m[2] / m[3];
+    m = /^(\d+)\/(\d+)$/.exec(t); if (m) return m[1] / m[2];
+    m = /^(\d+(?:\.\d+)?)/.exec(t); return m ? +m[1] : '';
+  }
+  // TotalWeldingJointHistory 양식 (원본 머리글 4행·158열 그대로)
+  function buildTwjhWorkbook(ExcelJS, reports, tpl) {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Sheet', { views: [{ state: 'frozen', ySplit: 4 }] });
+    const NC = tpl.rows[0].length;
+    ws.columns = tpl.widths.map(w => ({ width: w }));
+    const B = { top: THIN, left: THIN, bottom: THIN, right: THIN };
+    tpl.rows.forEach((r, i) => { const row = ws.getRow(i + 1); for (let c = 0; c < NC; c++) { const cell = row.getCell(c + 1); if (r[c] !== '') cell.value = r[c];
+      cell.border = B; cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; cell.font = { name: 'Calibri', size: 11 }; } });
+    for (const m of tpl.merges) { try { ws.mergeCells(m); } catch (e) {} }
+    const H4 = tpl.rows[3], H1 = tpl.rows[0];
+    const idx = (name, from) => { const i = H4.indexOf(name, from || 0); return i; };
+    const C = { line: H1.indexOf('Line'), iso: H1.indexOf('ISO'), joint: H1.indexOf('Joint'), rev: H1.indexOf('Rev'), di: H1.indexOf('DI'), mc: H1.indexOf('Mat Class'),
+      m1: H1.indexOf('MATERIAL-1'), m2: H1.indexOf('MATERIAL-2'), weldDate: idx('Welding'), welder: idx('Welder1'), remark: H1.indexOf('REMARK') };
+    const F = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F5F5' } };
+    let n = 0;
+    for (const rep of reports) for (const r of rep.rows || []) {
+      if (!r || !String(r.weld || '').trim()) continue;
+      const v = new Array(NC).fill('');
+      const M = r.mats || [];
+      const set = (k, val) => { if (C[k] >= 0) v[C[k]] = val == null ? '' : val; };
+      set('line', r.line || ''); set('iso', r.dwg || r.iso || ''); set('joint', r.weld); set('rev', r.rev || '');
+      set('di', toDI(r.size)); set('mc', r.mc || (M[0] && M[0].cls) || '');
+      [[C.m1, M[0]], [C.m2, M[1]]].forEach(([c, m]) => { if (c >= 0 && m) { v[c] = m.t || ''; v[c + 1] = m.id || ''; v[c + 2] = m.h || ''; } });
+      if (C.weldDate >= 0 && rep.date) { const d = rep.date.split('-'); v[C.weldDate] = new Date(Date.UTC(+d[0], +d[1] - 1, +d[2])); }
+      set('welder', rep.welderCode || '');
+      const extra = M.slice(2).map(m => [m.t, m.id, m.h].filter(Boolean).join(' / '));
+      if (C.remark >= 0) v[C.remark] = ['작업일보 ' + (rep.date || ''), rep.welder ? '용접사 ' + rep.welder : '', ...extra.map((e, k) => '자재' + (k + 3) + ': ' + e)].filter(Boolean).join(' | ');
+      const row = ws.getRow(5 + n);
+      v.forEach((x, c) => { const cell = row.getCell(c + 1); cell.value = x === '' ? null : x; cell.border = B; cell.fill = F; cell.font = { name: 'Calibri', size: 11 };
+        cell.alignment = { horizontal: typeof x === 'number' ? 'right' : 'left', vertical: 'middle' }; if (x instanceof Date) cell.numFmt = 'yyyy-mm-dd'; });
+      n++;
+    }
+    return { wb, n };
+  }
+  root.buildTwjhWorkbook = buildTwjhWorkbook;
   root.buildDailyWorkbook = buildDailyWorkbook;
 })(typeof window !== 'undefined' ? window : globalThis);

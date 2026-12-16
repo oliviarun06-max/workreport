@@ -201,6 +201,11 @@ select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);bor
 #pInfo{margin:10px 0 0;font-weight:700}
 </style>
 <div id="vOffice" hidden>
+  <section id="oW"><h2>용접사 관리</h2>
+    <p class="sm" style="margin:0 0 8px">용접사마다 코드·PIN·용접기 파워소스·헤더넘버를 정해 두세요. 용접사가 앱 설정 탭에서 코드와 PIN으로 로그인하면 이름·업체·용접기 정보가 자동으로 들어가고, 일보에 용접사 코드가 기록됩니다.</p>
+    <div class="scroll"><table class="wt"><thead><tr><th>용접사 코드</th><th>이름</th><th>업체</th><th>용접기 파워소스</th><th>헤더 넘버</th><th>PIN</th><th>사용</th><th></th></tr></thead><tbody id="wTb"><tr><td colspan="8" class="empty">불러오는 중…</td></tr></tbody></table></div>
+    <div class="btns"><button id="wAddRow">+ 용접사 추가</button><button class="pri" id="wSave">용접사 목록 저장</button><span class="sm" id="wSaveSt"></span></div>
+  </section>
   <section id="oDb"><h2>도면·자재 DB</h2>
     <p id="dbInfo" class="sm" style="margin:0">확인 중…</p>
     <h3 style="font-size:16px;margin:14px 0 4px">① ISO 도면 PDF</h3>
@@ -235,14 +240,21 @@ select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);bor
     <div><label for="oQ">검색 (업체·작업자·도면)</label><input id="oQ" placeholder="예: 대성, P2AH-P-3101"></div>
     <button id="oLoad">불러오기</button>
   </div>
+<style>.wt th{white-space:nowrap}.wt td{padding:4px}.wt input{padding:6px 8px;font-size:14px;min-width:90px}.wt input[type=checkbox]{min-width:0}.wt td button{min-height:34px}</style>
   <div class="sum"><div><b id="sN">0</b><span>건</span></div><div><b id="sW">0</b><span>작업 행</span></div><div><b id="sP">0</b><span>사진</span></div></div>
   <div class="scroll"><table class="stack"><thead><tr><th><input type="checkbox" id="oAll" aria-label="전체 선택"></th><th>날짜</th><th>업체</th><th>용접사</th><th>배관사 / 조공</th><th>작업 행</th><th>사진</th><th>받은 시각</th><th></th></tr></thead><tbody id="oTb"></tbody></table></div>
-  <div class="bar"><div><span class="st" id="ost">일보를 체크하고 엑셀로 받으세요</span><button class="pri" id="oXl">엑셀 다운로드</button></div></div>
+  <div class="bar"><div><span class="st" id="ost">일보를 체크하고 엑셀로 받으세요</span><button id="oTw">TWJH 양식 다운로드</button><button class="pri" id="oXl">엑셀 다운로드</button></div></div>
 </div>
 
 <div id="vSet" hidden>
+  <section><h2>용접사 로그인</h2>
+    <p class="sm" style="margin:0 0 10px">사무실에서 받은 <b>용접사 코드</b>와 <b>PIN</b>을 넣으면 이름·업체·용접기 파워소스·헤더넘버가 자동으로 들어갑니다.</p>
+    <div class="g2"><div><label for="wCode">용접사 코드</label><input id="wCode" autocomplete="off" autocapitalize="characters" placeholder="예: 3040"></div><div><label for="wPin">PIN</label><input id="wPin" inputmode="numeric" autocomplete="off" type="password" placeholder="숫자 4~8자리"></div></div>
+    <div class="btns"><button class="pri" id="wLogin">용접사로 로그인</button><button id="wLogout" hidden>로그아웃</button></div>
+    <p id="wSt" style="margin:10px 0 0;font-weight:700"></p>
+  </section>
   <section><h2>접속 코드</h2>
-    <p class="sm" style="margin:0 0 10px">현장 인원은 <b>현장 코드</b>, 사무실 담당자는 <b>사무실 코드</b>를 입력하세요. 한 번만 입력하면 됩니다.</p>
+    <p class="sm" style="margin:0 0 10px">용접사 코드가 없는 현장 인원은 <b>현장 코드</b>, 사무실 담당자는 <b>사무실 코드</b>를 입력하세요. 한 번만 입력하면 됩니다.</p>
     <div class="btns" style="margin:0"><input id="sCode" inputmode="numeric" autocomplete="off" placeholder="코드 입력" style="flex:1 1 160px"><button class="pri" id="sCodeOk">확인</button></div>
     <p id="sRole" style="margin:10px 0 0;font-weight:700"></p>
   </section>
@@ -268,8 +280,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>ymd(new Date());
 const CK=['오전','오후','연장/야간'];
-const emptyRow=()=>({dwg:'',rev:'',size:'',weld:'',ps:'',hd:'',c:['','','','','','']});
-const rowFilled=r=>[r.dwg,r.rev,r.size,r.weld,r.ps,r.hd,...(r.c||[])].some(v=>String(v||'').trim());
+const emptyRow=()=>{let W=null;try{W=prefs&&prefs.welder}catch(e){}return{dwg:'',rev:'',size:'',weld:'',ps:W&&W.ps||'',hd:W&&W.hd||'',c:['','','','','','']}};
+const rowFilled=r=>r.src==='db'||[r.dwg,r.rev,r.size,r.weld,...(r.c||[])].some(v=>String(v||'').trim());
 const SERVER=(window.WR_SERVER||'').trim();
 
 // ---------- 휴대폰 저장소 ----------
@@ -283,9 +295,10 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 // ---------- 설정 ----------
 let prefs={project:'롯데바이오로직스 Project PROVIDENCE K1',company:'',piper:'',welder:'',helper:'',code:'',role:'',device:''};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('wr-prefs')||'{}'))}catch(e){}
+if(prefs.welder&&typeof prefs.welder!=='object'){prefs.welderName=prefs.welder;prefs.welder=null}if(!prefs.welder)prefs.welder=null;
 if(!prefs.device)prefs.device='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const savePrefs=()=>{try{localStorage.setItem('wr-prefs',JSON.stringify(prefs))}catch(e){}};savePrefs();
-const showPj=()=>{$('pj').textContent='['+prefs.project+']'};
+const showPj=()=>{$('pj').textContent='['+prefs.project+']'+(prefs.welder?`  ·  용접사 ${prefs.welder.name||''} (${prefs.welder.code})`:'')};
 $('sProject').value=prefs.project;$('sProject').addEventListener('input',e=>{prefs.project=e.target.value;savePrefs();showPj()});
 
 // ---------- 서버 ----------
@@ -302,15 +315,32 @@ async function api(action,payload,code){
   return j;
 }
 function showRole(){
+  const W=prefs.welder;
   $('tOffice').hidden=prefs.role!=='office';
+  $('wSt').textContent=W?`${W.name||''} (${W.code}) 로그인 중${W.company?' · '+W.company:''} · 파워소스 ${W.ps||'-'} · 헤더 ${W.hd||'-'}`:'';
+  $('wLogout').hidden=!W;$('wLogin').textContent=W?'다시 로그인':'용접사로 로그인';
+  $('pj').textContent='['+prefs.project+']'+(W?`  ·  용접사 ${W.name||''} (${W.code})`:'');
+  for(const id of ['fWelder'])$(id).readOnly=!!W;
   $('sRole').textContent=prefs.role==='office'?'사무실 담당자로 접속 중 (사무실 탭에서 일보를 받을 수 있습니다)':prefs.role==='field'?'현장 작성자로 접속 중':'';
   const g=$('gate');
   if(!SERVER){g.hidden=false;g.textContent='서버 주소가 아직 설정되지 않았습니다. 관리자에게 문의하세요. (작성·임시저장은 됩니다)'}
   else if(!prefs.role){g.hidden=false;g.textContent='처음 한 번 설정 탭에서 접속 코드를 입력해 주세요. 코드가 없어도 작성은 할 수 있고, 코드를 넣으면 제출됩니다.'}
   else g.hidden=true;
 }
+function applyWelder(){const W=prefs.welder;if(!W)return;
+  F.welder=W.name||F.welder;if(W.company)F.company=W.company;
+  for(const r of F.rows){if(W.ps)r.ps=W.ps;if(W.hd)r.hd=W.hd}
+  for(const k of ['welder','company'])$(fid(k)).value=F[k]||'';}
+$('wLogin').onclick=async()=>{const c=$('wCode').value.trim(),p=$('wPin').value.trim();if(!c||!p){$('wSt').textContent='용접사 코드와 PIN을 넣으세요';return}
+  $('wLogin').disabled=true;$('wSt').textContent='확인 중…';
+  try{const code='W:'+c+':'+p;const j=await api('ping',{},code);if(!j.welder)throw new Error('용접사 정보를 받지 못했습니다');
+    prefs.code=code;prefs.role=j.role;prefs.welder=j.welder;savePrefs();$('wPin').value='';applyWelder();renderRows();saveDraft();showRole();submitPending();loadIndex(true)}
+  catch(e){$('wSt').textContent=e.message}
+  $('wLogin').disabled=false};
+$('wLogout').onclick=async()=>{if(!await ask('용접사 로그아웃할까요? 제출 대기 중인 일보는 다시 로그인하면 제출됩니다.'))return;
+  prefs.welder=null;prefs.code='';prefs.role='';savePrefs();showRole();showDbNote()};
 $('sCodeOk').onclick=async()=>{const c=$('sCode').value.trim();if(!c)return;$('sCodeOk').disabled=true;$('sRole').textContent='확인 중…';
-  try{const j=await api('ping',{},c);prefs.code=c;prefs.role=j.role;savePrefs();$('sCode').value='';showRole();submitPending();loadIndex(true)}
+  try{const j=await api('ping',{},c);prefs.code=c;prefs.role=j.role;prefs.welder=null;savePrefs();$('sCode').value='';showRole();submitPending();loadIndex(true)}
   catch(e){$('sRole').textContent=e.message}
   $('sCodeOk').disabled=false};
 
@@ -362,9 +392,12 @@ function renderIsoPanel(){const d=curIso&&isoData[curIso];if(!d){$('isoPanel').i
   <div class="jl">${[...W,...extra].map(w=>`<label class="jt${on.has(w)?' on':''}"><input type="checkbox" data-j="${esc(w)}" ${on.has(w)?'checked':''}><span class="jx"><span class="jn">${esc(w)}</span>${dn.has(w)?`<em>제출 ${esc(String(dn.get(w)).slice(5))}</em>`:''}</span></label>`).join('')}</div>
   <div class="btns"><input id="wAdd" placeholder="목록에 없는 용접번호" autocomplete="off" autocapitalize="characters" style="flex:1 1 140px"><button type="button" data-a="wadd">추가</button></div>
   <p class="sm" style="margin:8px 0 0">체크한 용접번호는 아래 작업 내역에 추가되고, 도면 BOM에서 용접한 자재와 Heat 번호를 고를 수 있습니다.</p>`}
+// 배관 크기: 라인 번호 앞자리(예: 2.5-P-… → 2.5"), 없으면 BOM에서 가장 많은 Size
+function lineSize(d){const m=/^(\d+(?:\.\d+)?)-/.exec(d.line||'');if(m)return m[1]+'"';
+  const c={};for(const b of d.bom||[])if(b.sec!=='E'&&b.size)c[b.size]=(c[b.size]||0)+1;const t=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return t?t[0]:''}
 function addWeldRow(w){const d=isoData[curIso];if(!d||!w)return;if(F.rows.some(r=>r.iso===curIso&&r.weld===w))return;
   F.rows=F.rows.filter(r=>r.src==='db'||rowFilled(r));
-  F.rows.push({...emptyRow(),src:'db',iso:curIso,dwg:curIso,rev:d.rev,size:'',weld:w,mats:[]});
+  F.rows.push({...emptyRow(),src:'db',iso:curIso,dwg:curIso,rev:d.rev,line:d.line||'',size:lineSize(d),weld:w,mats:[]});
   openMore=null;renderRows();renderIsoPanel();saveDraft()}
 $('isoPanel').addEventListener('click',e=>{
   if(e.target.closest('[data-a=close]')){curIso=null;renderIsoPanel();renderRecent();return}
@@ -382,7 +415,7 @@ async function warmRows(){const isos=[...new Set(F.rows.filter(r=>r.src==='db').
   if(ch)renderRows()}
 
 // ---------- 작성 ----------
-const blank=()=>({date:today(),company:prefs.company,piper:prefs.piper,welder:prefs.welder,helper:prefs.helper,rows:[emptyRow()],photos:[],remark:'',coupon:''});
+const blank=()=>({date:today(),company:prefs.welder&&prefs.welder.company||prefs.company,piper:prefs.piper,welder:prefs.welder&&prefs.welder.name||prefs.welderName||'',helper:prefs.helper,rows:[emptyRow()],photos:[],remark:'',coupon:''});
 let F=blank(),editingId=null,savedPhotoIds=new Set(),pendingDel=[],busyPh=0,mine=[];
 const urls=new Map();
 async function photoURL(id){if(urls.has(id))return urls.get(id);const p=await dbGet('photos',id);const u=p?URL.createObjectURL(p.blob):'';urls.set(id,u);return u}
@@ -392,8 +425,8 @@ function loadDraft(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if
 function msg(t,kind){const m=$('msg');m.textContent=t||'';m.className='note'+(kind?' '+kind:'');if(t)scrollTo(0,0)}
 function ask(text){return new Promise(res=>{const d=$('dlg');$('dlgT').textContent=text;const done=v=>{d.close();res(v)};$('dlgOk').onclick=()=>done(true);$('dlgNo').onclick=()=>done(false);d.showModal()})}
 
-function tailHTML(r){const c=r.c||[];
-  return `<div class="g2" style="margin-top:8px"><div><label>용접기 파워소스</label><input data-f="ps" value="${esc(r.ps)}" autocomplete="off"></div><div><label>헤더 넘버</label><input data-f="hd" value="${esc(r.hd)}" autocomplete="off"></div></div>
+function tailHTML(r){const c=r.c||[],W=prefs.welder,ro=W&&(W.ps||W.hd)?' readonly':'';
+  return `<div class="g2" style="margin-top:8px"><div><label>용접기 파워소스${ro?' (용접사 고정)':''}</label><input data-f="ps" value="${esc(r.ps)}" autocomplete="off"${W&&W.ps?' readonly':''}></div><div><label>헤더 넘버${ro?' (용접사 고정)':''}</label><input data-f="hd" value="${esc(r.hd)}" autocomplete="off"${W&&W.hd?' readonly':''}></div></div>
   <div class="coupt">쿠폰 번호 / Blind 쿠폰 번호</div>
   <div class="coup"><span></span><span class="h">MP(S15)</span><span class="h">EP(S17,S18)</span>
   ${CK.map((k,j)=>`<span>${k}</span><input data-c="${j*2}" value="${esc(c[j*2])}" aria-label="${k} MP" autocomplete="off"><input data-c="${j*2+1}" value="${esc(c[j*2+1])}" aria-label="${k} EP" autocomplete="off">`).join('')}
@@ -428,7 +461,7 @@ function dbRowHTML(r,i){const d=isoData[r.iso],B=(d&&d.bom)||[],M=r.mats||[];
   <div class="bomh">용접한 자재를 체크하세요 ${M.length?`<span class="tag">${M.length}개 선택</span>`:''}</div>
   ${B.length?B.filter(b=>b.ident&&b.ident!=='SPECIALTY'||idx.has(b.no)).map(b=>item(b,idx.get(b.no),idx.has(b.no))).join(''):(d?'<p class="sm">이 도면에서 BOM을 읽지 못했습니다</p>':'<p class="sm">도면 정보를 불러오는 중… (인터넷 연결 필요)</p>')}
   ${orphans.map(m=>`<div class="bi on"><div class="bx" style="padding:6px 0"><b>${esc(m.nm||m.t)}</b> <span class="bm">${esc(m.size)} · ${esc(m.id)}</span></div>${matHTML(r,i,m,M.indexOf(m))}</div>`).join('')}
-  <div style="margin-top:10px"><label>배관 크기 (작업일보 양식용)</label><input data-f="size" value="${esc(r.size)}" placeholder='자재를 고르면 자동 입력' autocomplete="off"></div>
+  <div style="margin-top:10px"><label>배관 크기 (도면 라인 사이즈 자동 입력)</label><input data-f="size" value="${esc(r.size)}" autocomplete="off"></div>
   ${tailHTML(r)}</div>`}
 const renderRows=()=>{$('rows').innerHTML=F.rows.map(rowHTML).join('')};
 async function renderPhotos(){
@@ -503,13 +536,13 @@ $('save').onclick=async()=>{
   if(!rows.length&&!F.photos.length){msg('작업 행이나 사진을 하나 이상 입력하세요.');return}
   const prev=editingId?mine.find(r=>r.id===editingId):null;
   const now=new Date().toISOString();
-  const rep={id:editingId||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),date:F.date,company:F.company.trim(),piper:F.piper.trim(),welder:F.welder.trim(),helper:F.helper.trim(),
+  const rep={id:editingId||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),welderCode:prefs.welder?prefs.welder.code:'',date:F.date,company:F.company.trim(),piper:F.piper.trim(),welder:F.welder.trim(),helper:F.helper.trim(),
     rows,photos:F.photos.filter(p=>p.id).map(p=>({id:p.id,w:p.w,h:p.h,cap:p.cap||''})),remark:F.remark,coupon:F.coupon,project:prefs.project,
     createdAt:prev?prev.createdAt:now,updatedAt:now,status:'pending',sentAt:prev?prev.sentAt:null,error:''};
   try{
     await dbPut('reports',rep);
     for(const id of pendingDel)dbDel('photos',id).catch(()=>{});
-    Object.assign(prefs,{company:rep.company,piper:rep.piper,welder:rep.welder,helper:rep.helper});savePrefs();
+    Object.assign(prefs,{company:rep.company,piper:rep.piper,welderName:rep.welder,helper:rep.helper});savePrefs();
     F=blank();editingId=null;savedPhotoIds=new Set();pendingDel=[];saveDraft();fillForm();await loadMine();
   }catch(err){msg('휴대폰에 저장하지 못했습니다: '+(err&&err.message||err)+' — 저장 공간을 확인해 주세요. 작성 내용은 남아 있습니다.');return}
   msg(`${rep.date} 일보를 사무실로 보내는 중…`,'info');
@@ -650,6 +683,40 @@ $('pGo').onclick=async()=>{
   const msgKeep=$('pInfo').textContent;await loadUsage();$('pInfo').textContent=msgKeep;
 };
 
+// ---------- 용접사 관리 ----------
+let welders=[];
+const randPin=()=>String(Math.floor(1000+Math.random()*9000));
+function renderWelders(){const W=welders;
+  $('wTb').innerHTML=W.length?W.map((w,i)=>`<tr data-i="${i}"><td><input data-w="code" value="${esc(w.code)}" placeholder="예: 3040"></td><td><input data-w="name" value="${esc(w.name)}"></td><td><input data-w="company" value="${esc(w.company)}"></td><td><input data-w="ps" value="${esc(w.ps)}"></td><td><input data-w="hd" value="${esc(w.hd)}"></td><td><input data-w="pin" value="${esc(w.pin)}" inputmode="numeric" style="min-width:70px"></td><td style="text-align:center"><input type="checkbox" data-w="active" ${w.active!==false?'checked':''} aria-label="사용"></td><td><button data-a="wdel">삭제</button></td></tr>`).join('')
+    :'<tr><td colspan="8" class="empty">등록된 용접사가 없습니다. "+ 용접사 추가"를 누르세요.</td></tr>'}
+async function loadWeldersUI(){try{const j=await api('getWelders');welders=j.rows||[];renderWelders()}catch(e){$('wTb').innerHTML=`<tr><td colspan="8" class="empty">불러오지 못했습니다: ${esc(e.message)}</td></tr>`}}
+$('wTb').addEventListener('input',e=>{const k=e.target.dataset.w;if(!k)return;const w=welders[+e.target.closest('tr').dataset.i];w[k]=k==='active'?e.target.checked:e.target.value;$('wSaveSt').textContent='저장하지 않은 변경이 있습니다'});
+$('wTb').addEventListener('change',e=>{if(e.target.dataset.w==='active'){welders[+e.target.closest('tr').dataset.i].active=e.target.checked;$('wSaveSt').textContent='저장하지 않은 변경이 있습니다'}});
+$('wTb').addEventListener('click',async e=>{if(!e.target.closest('[data-a=wdel]'))return;const i=+e.target.closest('tr').dataset.i,w=welders[i];
+  if(!await ask(`${w.name||w.code||'이'} 용접사를 목록에서 뺄까요? "용접사 목록 저장"을 눌러야 반영됩니다. 이미 제출된 일보는 그대로 남습니다.`))return;
+  welders.splice(i,1);renderWelders();$('wSaveSt').textContent='저장하지 않은 변경이 있습니다'});
+$('wAddRow').onclick=()=>{welders.push({code:'',name:'',company:'',ps:'',hd:'',pin:randPin(),active:true});renderWelders();const r=$('wTb').lastElementChild.querySelector('input');if(r)r.focus()};
+$('wSave').onclick=async()=>{$('wSave').disabled=true;$('wSaveSt').textContent='저장 중…';
+  try{const j=await api('setWelders',{rows:welders});$('wSaveSt').textContent=`${j.n}명 저장했습니다. 용접사에게 코드와 PIN을 알려주세요.`;await loadWeldersUI()}
+  catch(e){$('wSaveSt').textContent='저장하지 못했습니다: '+e.message}
+  $('wSave').disabled=false};
+// TotalWeldingJointHistory 양식 다운로드
+$('oTw').onclick=async()=>{
+  const L=office.filter(r=>osel.has(r.id)).sort((a,b)=>a.date.localeCompare(b.date));
+  if(!L.length){$('ost').textContent='받을 일보를 체크하세요';return}
+  $('oTw').disabled=true;
+  try{$('ost').textContent='TWJH 양식 만드는 중…';
+    if(!window.ExcelJS)await loadScript('exceljs.min.js');if(!window.buildTwjhWorkbook)await loadScript('xl.js');
+    const tpl=await fetch('twjh_template.json').then(r=>{if(!r.ok)throw new Error('양식 파일(twjh_template.json)을 불러오지 못했습니다');return r.json()});
+    const {wb,n}=buildTwjhWorkbook(ExcelJS,L,tpl);
+    if(!n)throw new Error('용접번호가 있는 작업 행이 없습니다');
+    const buf=await wb.xlsx.writeBuffer();
+    const d1=L[0].date,d2=L[L.length-1].date,name=('TotalWeldingJointHistory_'+(d1===d2?d1:d1+'~'+d2)+'.xlsx');
+    const u=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+    $('ost').textContent=`${name} 다운로드 (용접 ${n}건)`}
+  catch(e){$('ost').textContent='만들지 못했습니다: '+(e&&e.message||e)}
+  $('oTw').disabled=false};
+
 // ---------- 도면 PDF · 재고 현황 올리기 ----------
 async function showDbInfo(){await loadIndex();const i=DBI&&DBI.info||{},v=i.inv||{};
   $('dbInfo').textContent=(DBI&&DBI.list&&DBI.list.length?`도면: ISO ${DBI.list.length.toLocaleString()}개 (${String(i.isoAt||'').slice(0,10)} 마지막 올림)`:'도면: 아직 없음')+
@@ -718,7 +785,7 @@ $('clean').onclick=async()=>{const cut=new Date(Date.now()-30*864e5).toISOString
 const VIEWS={write:'vWrite',mine:'vMine',office:'vOffice',set:'vSet'},TABS={write:'tWrite',mine:'tMine',office:'tOffice',set:'tSet'};
 function route(){let h=(location.hash||'#write').slice(1);if(!VIEWS[h]||(h==='office'&&prefs.role!=='office'))h='write';
   for(const k in VIEWS){$(VIEWS[k]).hidden=k!==h;$(TABS[k]).toggleAttribute('aria-current',k===h)}
-  if(h==='mine')renderMine();if(h==='set')showUsage();if(h==='office'){if(!office.length)loadOffice();loadUsage();showDbInfo()}}
+  if(h==='mine')renderMine();if(h==='set')showUsage();if(h==='office'){if(!office.length)loadOffice();loadUsage();showDbInfo();loadWeldersUI()}}
 addEventListener('hashchange',route);
 
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;

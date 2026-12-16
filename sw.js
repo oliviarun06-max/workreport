@@ -1,6 +1,6 @@
 // 오프라인 사용을 위한 캐시. 앱을 고치면 VERSION 숫자를 올리세요.
-const VERSION = 'wr-v5';
-const FILES = ['./', './index.html', './config.js', './xl.js', './exceljs.min.js', './isoparse.js', './invparse.js', './pdf.min.js', './pdf.worker.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
+const VERSION = 'wr-v6';
+const FILES = ['./', './index.html', './config.js', './xl.js', './twjh_template.json', './exceljs.min.js', './isoparse.js', './invparse.js', './pdf.min.js', './pdf.worker.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
