@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>작업일보</title>
+<meta name="theme-color" content="#141210">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="작업일보">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--card:light-dark(#faf9f7,#1c1a17);--ink:light-dark(#141210,#f1eee9);--mut:light-dark(#6b655d,#a49d93);--line:light-dark(#cfcac2,#3a3530);--acc:#c8371e;--blue:light-dark(#1f4e9a,#8fb0ec);--ok:light-dark(#2f6b3a,#8fd09b)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+input,textarea{width:100%;font-size:16px;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button,.fbtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;font-size:16px;color:var(--ink)}
+.pri{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important;font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#141210;color:#f1eee9;padding-top:env(safe-area-inset-top)}
+.hd{max-width:900px;margin:0 auto;padding:16px 16px 0}
+.hd h1{margin:0;font-size:32px;line-height:1.05;font-weight:900}
+.hd .pj{color:#c9c2b8;font-size:14px;margin-top:6px}
+nav{display:flex;gap:4px;margin-top:14px}
+nav a{flex:1;text-align:center;padding:12px 4px;color:#c9c2b8;text-decoration:none;font-weight:700;border-radius:10px 10px 0 0;font-size:15px}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+nav a b{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;line-height:20px}
+nav a b:empty{display:none}
+main{max-width:900px;margin:0 auto;padding:14px 16px 130px}
+.note{padding:10px 12px;border-radius:8px;background:light-dark(#f7e3dd,#3a1f19);color:light-dark(#7a1f0f,#ffb4a3);font-size:14px;margin-bottom:12px}
+.note.info{background:light-dark(#e3e8f2,#1c2433);color:var(--blue)}
+.note:empty{display:none}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+section h2{margin:0 0 12px;font-size:19px;font-weight:900}
+.g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.g2{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+</style>
+<header><div class="hd">
+  <h1>작업일보</h1>
+  <div class="pj" id="pj"></div>
+  <nav><a href="#write" id="tWrite">작성</a><a href="#list" id="tList">보내기<b id="unsent"></b></a><a href="#set" id="tSet">설정</a></nav>
+</div></header>
+
+<main>
+<div class="note info" id="install" hidden></div>
+<div class="note" id="msg"></div>
+
+<style>
+.card{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:var(--card)}
+.card .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px}
+.card .top button{min-height:38px;padding:0 12px;font-size:14px}
+.coupt{font-size:13px;font-weight:700;margin-top:10px}
+.coup{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center;margin-top:6px}
+.coup span{font-size:13px;color:var(--mut)}
+.coup .h{font-size:12px;font-weight:700;text-align:center}
+.ph{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.ph figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);position:relative}
+.ph img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#888}
+.ph input{border:0;border-top:1px solid var(--line);border-radius:0;font-size:15px}
+.ph .x{position:absolute;top:6px;right:6px;min-height:34px;padding:0 10px;background:rgba(0,0,0,.65);color:#fff;border:0;font-size:13px}
+.ph .wait{aspect-ratio:4/3;display:grid;place-items:center;color:var(--mut);font-size:14px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:5}
+.bar div{max-width:900px;margin:0 auto;display:flex;gap:8px;align-items:center}
+.bar .st{flex:1;font-size:13px;color:var(--mut);line-height:1.3}
+.bar .pri{min-width:120px}
+</style>
+<div id="vWrite">
+  <div class="note info" id="editing" hidden></div>
+  <section><h2>기본 정보</h2>
+    <div class="g">
+      <div><label for="fDate">Date</label><input type="date" id="fDate"></div>
+      <div><label for="fCompany">업체명</label><input id="fCompany" placeholder="협력업체명"></div>
+      <div><label for="fPiper">배관사</label><input id="fPiper"></div>
+      <div><label for="fWelder">용접사</label><input id="fWelder"></div>
+      <div><label for="fHelper">조공</label><input id="fHelper"></div>
+    </div>
+  </section>
+  <section><h2>용접 작업 내역</h2>
+    <div id="rows"></div>
+    <div class="btns"><button id="addRow">+ 행 추가</button><button id="dupRow">+ 같은 도면 행 추가</button></div>
+  </section>
+  <section><h2>현장 사진</h2>
+    <div class="ph" id="photos"></div>
+    <div class="btns">
+      <label style="margin:0"><input type="file" id="cam" accept="image/*" capture="environment" class="vh"><span class="fbtn pri">사진 촬영</span></label>
+      <label style="margin:0"><input type="file" id="pick" accept="image/*" multiple class="vh"><span class="fbtn">앨범에서 선택</span></label>
+    </div>
+  </section>
+  <section><h2>비고 · 쿠폰</h2>
+    <div class="g2">
+      <div><label for="fRemark">비고</label><textarea id="fRemark" rows="3"></textarea></div>
+      <div><label for="fCoupon">쿠폰제작 소비량</label><textarea id="fCoupon" rows="3" placeholder="예: 1.5 EP tube 200mm"></textarea></div>
+    </div>
+  </section>
+  <div class="bar" id="wbar"><div><span class="st" id="wst">작성 중인 내용은 자동으로 임시 저장됩니다</span><button id="reset">새로</button><button class="pri" id="save">저장</button></div></div>
+</div>
+
+<style>
+.day{margin:18px 0 8px;font-size:14px;font-weight:800;color:var(--mut)}
+.it{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+.it input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--acc)}
+.it .tx{flex:1}
+.it .t1{font-weight:700}
+.it .t2{font-size:13px;color:var(--mut)}
+.it .sent{color:var(--ok);font-weight:700}
+.it .new{color:var(--acc);font-weight:700}
+.it button{min-height:38px;padding:0 10px;font-size:14px}
+.empty{padding:28px 12px;text-align:center;color:var(--mut)}
+.ready{background:var(--panel);border:2px solid var(--acc);border-radius:12px;padding:14px;margin-top:12px}
+.ready b{display:block;margin-bottom:4px;word-break:break-all}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:420px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog p{margin:0 0 16px}
+dialog .btns{justify-content:flex-end}
+</style>
+<div id="vList" hidden>
+  <div class="btns" style="margin-top:0"><button id="selNew">안 보낸 일보 선택</button><button id="selNone">선택 해제</button></div>
+  <div id="items"></div>
+  <div class="bar"><div><span class="st" id="lst">보낼 일보를 체크하세요</span><button class="pri" id="mk">엑셀 만들기</button></div></div>
+  <div class="ready" id="ready" hidden>
+    <b id="rName"></b><span class="t2" id="rInfo" style="font-size:13px;color:var(--mut)"></span>
+    <div class="btns"><button class="pri" id="share">카톡 · 메일로 보내기</button><button id="dl">파일로 저장</button></div>
+  </div>
+</div>
+
+<div id="vSet" hidden>
+  <section><h2>현장 정보</h2>
+    <label for="sProject">현장명 (양식 제목 아래 표시)</label><input id="sProject">
+    <p style="font-size:13px;color:var(--mut);margin:8px 0 0">새 일보를 저장하면 업체명·작업자 이름은 다음 작성 때 자동으로 채워집니다.</p>
+  </section>
+  <section><h2>휴대폰 저장 공간</h2>
+    <p id="usage" style="margin:0 0 10px"></p>
+    <button id="clean">보낸 지 30일 지난 일보 정리</button>
+    <p style="font-size:13px;color:var(--mut);margin:10px 0 0">일보와 사진은 이 휴대폰에만 저장됩니다. 앱을 지우거나 브라우저 데이터를 삭제하면 함께 지워지니, 작성한 날 엑셀로 보내 두세요.</p>
+  </section>
+  <section><h2>앱 정보</h2><p style="margin:0;font-size:14px;color:var(--mut)">공사 작업일보 · 버전 1.0 · 인터넷이 없어도 작성할 수 있습니다.</p></section>
+</div>
+</main>
+
+<dialog id="dlg"><p id="dlgT"></p><div class="btns"><button id="dlgNo">취소</button><button class="pri" id="dlgOk">확인</button></div></dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const CK=['오전','오후','연장/야간'];
+const emptyRow=()=>({dwg:'',rev:'',size:'',weld:'',ps:'',hd:'',c:['','','','','','']});
+const rowFilled=r=>[r.dwg,r.rev,r.size,r.weld,r.ps,r.hd,...(r.c||[])].some(v=>String(v||'').trim());
+
+// ---------- 저장소 (IndexedDB) ----------
+const idb=new Promise((res,rej)=>{const r=indexedDB.open('wr',1);
+  r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('reports',{keyPath:'id'});d.createObjectStore('photos',{keyPath:'id'})};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+function tx(st,mode,fn){return idb.then(d=>new Promise((res,rej)=>{const t=d.transaction(st,mode);let out;const q=fn(t.objectStore(st));if(q)q.onsuccess=()=>out=q.result;t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error)}))}
+const dbPut=(st,v)=>tx(st,'readwrite',s=>s.put(v)),dbGet=(st,k)=>tx(st,'readonly',s=>s.get(k)),dbAll=st=>tx(st,'readonly',s=>s.getAll()),dbDel=(st,k)=>tx(st,'readwrite',s=>s.delete(k));
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+// ---------- 설정 ----------
+let prefs={project:'롯데바이오로직스 Project PROVIDENCE K1',company:'',piper:'',welder:'',helper:''};
+try{Object.assign(prefs,JSON.parse(localStorage.getItem('wr-prefs')||'{}'))}catch(e){}
+const savePrefs=()=>{try{localStorage.setItem('wr-prefs',JSON.stringify(prefs))}catch(e){}};
+const showPj=()=>{$('pj').textContent='['+prefs.project+']'};
+$('sProject').value=prefs.project;$('sProject').addEventListener('input',e=>{prefs.project=e.target.value;savePrefs();showPj()});
+
+const blank=()=>({date:today(),company:prefs.company,piper:prefs.piper,welder:prefs.welder,helper:prefs.helper,rows:[emptyRow()],photos:[],remark:'',coupon:''});
+let F=blank(),editingId=null,savedPhotoIds=new Set(),pendingDel=[],uploading=0,reports=[];
+const urls=new Map();
+async function photoURL(id){if(urls.has(id))return urls.get(id);const p=await dbGet('photos',id);const u=p?URL.createObjectURL(p.blob):'';urls.set(id,u);return u}
+
+const LS='wr-draft-v1';
+const saveDraft=()=>{try{localStorage.setItem(LS,JSON.stringify({F:{...F,photos:F.photos.filter(p=>p.id)},editingId,saved:[...savedPhotoIds],pendingDel}))}catch(e){}};
+function loadDraft(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d&&d.F){F=Object.assign(blank(),d.F);editingId=d.editingId||null;savedPhotoIds=new Set(d.saved||[]);pendingDel=d.pendingDel||[]}}catch(e){}}
+function msg(t,info){const m=$('msg');m.textContent=t||'';m.className='note'+(info?' info':'');if(t)scrollTo(0,0)}
+function ask(text){return new Promise(res=>{const d=$('dlg');$('dlgT').textContent=text;const done=v=>{d.close();res(v)};$('dlgOk').onclick=()=>done(true);$('dlgNo').onclick=()=>done(false);d.showModal()})}
+
+// ---------- 작성 ----------
+function rowHTML(r,i){const c=r.c||[];
+  return `<div class="card" data-i="${i}"><div class="top"><b>${i+1}행</b><span><button data-a="up" ${i?'':'disabled'} aria-label="위로">↑</button> <button data-a="del">삭제</button></span></div>
+  <div><label>도면 번호 (DWG. NO.)</label><input data-f="dwg" value="${esc(r.dwg)}" placeholder="P2AH-P-3101003-01" autocapitalize="characters" autocomplete="off"></div>
+  <div class="g2" style="margin-top:8px"><div><label>Rev. 번호</label><input data-f="rev" value="${esc(r.rev)}" autocomplete="off"></div><div><label>배관 크기</label><input data-f="size" value="${esc(r.size)}" placeholder='1.5"' autocomplete="off"></div></div>
+  <div style="margin-top:8px"><label>이음번호 (Weld No.)</label><input data-f="weld" value="${esc(r.weld)}" placeholder="W-01, W-02" autocapitalize="characters" autocomplete="off"></div>
+  <div class="g2" style="margin-top:8px"><div><label>용접기 파워소스</label><input data-f="ps" value="${esc(r.ps)}" autocomplete="off"></div><div><label>헤더 넘버</label><input data-f="hd" value="${esc(r.hd)}" autocomplete="off"></div></div>
+  <div class="coupt">쿠폰 번호 / Blind 쿠폰 번호</div>
+  <div class="coup"><span></span><span class="h">MP(S15)</span><span class="h">EP(S17,S18)</span>
+  ${CK.map((k,j)=>`<span>${k}</span><input data-c="${j*2}" value="${esc(c[j*2])}" aria-label="${k} MP" autocomplete="off"><input data-c="${j*2+1}" value="${esc(c[j*2+1])}" aria-label="${k} EP" autocomplete="off">`).join('')}
+  </div></div>`}
+const renderRows=()=>{$('rows').innerHTML=F.rows.map(rowHTML).join('')};
+async function renderPhotos(){
+  const html=await Promise.all(F.photos.map(async(p,i)=>p.uploading?`<figure><div class="wait">사진 처리 중…</div></figure>`:
+    `<figure data-i="${i}"><img src="${esc(await photoURL(p.id))}" alt="현장 사진 ${i+1}"><button class="x" data-a="rm">삭제</button><input data-cap value="${esc(p.cap)}" placeholder="사진 설명 (예: W-01 용접부)" aria-label="사진 ${i+1} 설명"></figure>`));
+  $('photos').innerHTML=html.join('');
+}
+const FIELDS=['date','company','piper','welder','helper','remark','coupon'];
+const fid=k=>'f'+k[0].toUpperCase()+k.slice(1);
+function fillForm(){
+  FIELDS.forEach(k=>{$(fid(k)).value=F[k]||''});
+  if(!F.rows.length)F.rows=[emptyRow()];
+  renderRows();renderPhotos();
+  const e=$('editing');e.hidden=!editingId;
+  if(editingId)e.textContent=`저장된 일보(${F.date} ${F.welder||F.company||''})를 고치는 중입니다. 저장하면 기존 내용이 바뀝니다.`;
+}
+FIELDS.forEach(k=>$(fid(k)).addEventListener('input',e=>{F[k]=e.target.value;saveDraft()}));
+$('rows').addEventListener('input',e=>{const card=e.target.closest('.card');if(!card)return;const r=F.rows[+card.dataset.i];
+  if(e.target.dataset.f)r[e.target.dataset.f]=e.target.value;else if(e.target.dataset.c!=null){r.c=r.c||['','','','','',''];r.c[+e.target.dataset.c]=e.target.value}saveDraft()});
+$('rows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.closest('.card').dataset.i;
+  if(b.dataset.a==='del'){F.rows.splice(i,1);if(!F.rows.length)F.rows=[emptyRow()]}
+  if(b.dataset.a==='up'&&i>0)[F.rows[i-1],F.rows[i]]=[F.rows[i],F.rows[i-1]];
+  renderRows();saveDraft()});
+$('addRow').onclick=()=>{F.rows.push(emptyRow());renderRows();saveDraft();$('rows').lastElementChild.querySelector('input').focus()};
+$('dupRow').onclick=()=>{const l=F.rows[F.rows.length-1]||emptyRow();F.rows.push({...emptyRow(),dwg:l.dwg,rev:l.rev,size:l.size,ps:l.ps,hd:l.hd});renderRows();saveDraft();$('rows').lastElementChild.querySelector('[data-f=weld]').focus()};
+
+$('photos').addEventListener('input',e=>{if(e.target.dataset.cap==null)return;F.photos[+e.target.closest('figure').dataset.i].cap=e.target.value;saveDraft()});
+$('photos').addEventListener('click',async e=>{if(!e.target.closest('button[data-a=rm]'))return;const i=+e.target.closest('figure').dataset.i;
+  if(!await ask('이 사진을 삭제할까요?'))return;
+  const p=F.photos.splice(i,1)[0];
+  if(savedPhotoIds.has(p.id))pendingDel.push(p.id);else dbDel('photos',p.id).catch(()=>{});
+  renderPhotos();saveDraft()});
+
+function shrink(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const s=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight));const w=Math.round(im.naturalWidth*s),h=Math.round(im.naturalHeight*s);
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(url);
+    cv.toBlob(b=>b?res({blob:b,w,h}):rej(new Error('변환 실패')),'image/jpeg',0.82)};
+  im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('이 사진 형식은 읽을 수 없습니다'))};im.src=url})}
+async function addFiles(files){
+  for(const f of files){
+    const slot={uploading:true};F.photos.push(slot);renderPhotos();uploading++;updBar();
+    try{const {blob,w,h}=await shrink(f);const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      await dbPut('photos',{id,blob,w,h});delete slot.uploading;Object.assign(slot,{id,w,h,cap:''});
+    }catch(err){F.photos.splice(F.photos.indexOf(slot),1);msg('사진을 저장하지 못했습니다: '+(err&&err.message||err))}
+    uploading--;renderPhotos();saveDraft();updBar();
+  }
+}
+$('cam').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
+$('pick').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
+function updBar(){$('save').disabled=uploading>0;$('wst').textContent=uploading?`사진 ${uploading}장 처리 중…`:'작성 중인 내용은 자동으로 임시 저장됩니다'}
+
+$('reset').onclick=async()=>{if(!await ask('작성 중인 내용을 지우고 새로 작성할까요? (저장된 일보는 그대로 남습니다)'))return;
+  for(const p of F.photos)if(p.id&&!savedPhotoIds.has(p.id))dbDel('photos',p.id).catch(()=>{});
+  F=blank();editingId=null;savedPhotoIds=new Set();pendingDel=[];saveDraft();fillForm();msg('')};
+
+$('save').onclick=async()=>{
+  const rows=F.rows.filter(rowFilled);
+  if(!F.date){msg('날짜를 입력하세요.');return}
+  if(!rows.length&&!F.photos.length){msg('작업 행이나 사진을 하나 이상 입력하세요.');return}
+  const prev=editingId?reports.find(r=>r.id===editingId):null;
+  const now=new Date().toISOString();
+  const rep={id:editingId||('r'+Date.now().toString(36)),date:F.date,company:F.company.trim(),piper:F.piper.trim(),welder:F.welder.trim(),helper:F.helper.trim(),
+    rows,photos:F.photos.filter(p=>p.id).map(p=>({id:p.id,w:p.w,h:p.h,cap:p.cap||''})),remark:F.remark,coupon:F.coupon,project:prefs.project,
+    createdAt:prev?prev.createdAt:now,updatedAt:now,sentAt:null};
+  try{
+    await dbPut('reports',rep);
+    for(const id of pendingDel)dbDel('photos',id).catch(()=>{});
+    Object.assign(prefs,{company:rep.company,piper:rep.piper,welder:rep.welder,helper:rep.helper});savePrefs();
+    F=blank();editingId=null;savedPhotoIds=new Set();pendingDel=[];saveDraft();fillForm();await loadReports();
+    msg(`${rep.date} 작업일보를 저장했습니다 (작업 ${rows.length}행, 사진 ${rep.photos.length}장). 보내기 탭에서 엑셀로 보낼 수 있습니다.`,true);
+  }catch(err){msg('저장하지 못했습니다: '+(err&&err.message||err)+' — 휴대폰 저장 공간을 확인해 주세요. 작성 내용은 남아 있습니다.')}
+};
+
+// ---------- 목록 · 보내기 ----------
+const sel=new Set();let made=null;
+async function loadReports(){reports=(await dbAll('reports')).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
+  const n=reports.filter(r=>!r.sentAt).length;$('unsent').textContent=n||'';renderList()}
+function renderList(){
+  for(const id of [...sel])if(!reports.some(r=>r.id===id))sel.delete(id);
+  let html='',day='';
+  for(const r of reports){
+    if(r.date!==day){day=r.date;html+=`<div class="day">${esc(day)}</div>`}
+    html+=`<div class="it" data-id="${esc(r.id)}"><input type="checkbox" ${sel.has(r.id)?'checked':''} aria-label="선택"><div class="tx"><div class="t1">${esc([r.company,r.welder].filter(Boolean).join(' · ')||'(이름 없음)')}</div>
+      <div class="t2">작업 ${r.rows.length}행 · 사진 ${r.photos.length}장 · ${r.sentAt?`<span class="sent">보냄 ${esc(r.sentAt.slice(5,10).replace('-','/'))}</span>`:'<span class="new">안 보냄</span>'}</div></div>
+      <button data-a="open">고치기</button><button data-a="del" aria-label="삭제">삭제</button></div>`;
+  }
+  $('items').innerHTML=html||'<div class="empty">저장된 작업일보가 없습니다.<br>작성 탭에서 일보를 저장하면 여기에 나타납니다.</div>';
+  $('mk').disabled=!sel.size;$('mk').textContent=sel.size?`엑셀 만들기 (${sel.size}건)`:'엑셀 만들기';
+  if(!made)$('lst').textContent=sel.size?'엑셀 한 파일에 일보마다 양식 시트와 사진 시트가 들어갑니다':'보낼 일보를 체크하세요';
+}
+$('items').addEventListener('change',e=>{const id=e.target.closest('.it').dataset.id;e.target.checked?sel.add(id):sel.delete(id);made=null;$('ready').hidden=true;renderList()});
+$('items').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const r=reports.find(x=>x.id===b.closest('.it').dataset.id);if(!r)return;
+  if(b.dataset.a==='open'){
+    if(!editingId&&(F.photos.length||F.rows.some(rowFilled))&&!await ask('작성 중인 내용이 있습니다. 이 일보를 열면 작성 중인 내용은 지워집니다. 계속할까요?'))return;
+    for(const p of F.photos)if(p.id&&!savedPhotoIds.has(p.id))dbDel('photos',p.id).catch(()=>{});
+    F=JSON.parse(JSON.stringify({date:r.date,company:r.company,piper:r.piper,welder:r.welder,helper:r.helper,rows:r.rows.length?r.rows:[emptyRow()],photos:r.photos,remark:r.remark,coupon:r.coupon}));
+    editingId=r.id;savedPhotoIds=new Set(r.photos.map(p=>p.id));pendingDel=[];saveDraft();location.hash='write';fillForm();msg('');scrollTo(0,0);
+  }
+  if(b.dataset.a==='del'){
+    if(!await ask(`${r.date} ${r.welder||r.company||''} 작업일보를 삭제할까요? 사진도 함께 지워지며 되돌릴 수 없습니다.`))return;
+    await dbDel('reports',r.id);for(const p of r.photos)dbDel('photos',p.id).catch(()=>{});sel.delete(r.id);made=null;$('ready').hidden=true;await loadReports();
+  }
+});
+$('selNew').onclick=()=>{reports.filter(r=>!r.sentAt).forEach(r=>sel.add(r.id));made=null;$('ready').hidden=true;renderList()};
+$('selNone').onclick=()=>{sel.clear();made=null;$('ready').hidden=true;renderList()};
+
+const toDataURL=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>rej(fr.error);fr.readAsDataURL(blob)});
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('엑셀 도구를 불러오지 못했습니다'));document.head.appendChild(s)})}
+$('mk').onclick=async()=>{
+  const L=reports.filter(r=>sel.has(r.id)).sort((a,b)=>a.date.localeCompare(b.date)||(a.company||'').localeCompare(b.company||''));
+  if(!L.length)return;
+  $('mk').disabled=true;$('ready').hidden=true;
+  try{
+    $('lst').textContent='엑셀 도구 준비 중…';
+    if(!window.ExcelJS)await loadScript('exceljs.min.js');
+    if(!window.buildDailyWorkbook)await loadScript('xl.js');
+    const total=L.reduce((a,r)=>a+r.photos.length,0);let n=0,miss=0;
+    const wb=await buildDailyWorkbook(ExcelJS,L,{project:prefs.project,fetchImage:async p=>{
+      const rec=await dbGet('photos',p.id);n++;$('lst').textContent=`사진 넣는 중… ${n}/${total}`;
+      if(!rec){miss++;return null}return toDataURL(rec.blob)}});
+    $('lst').textContent='파일 만드는 중…';
+    const buf=await wb.xlsx.writeBuffer();
+    const d1=L[0].date,d2=L[L.length-1].date,co=[...new Set(L.map(r=>r.company).filter(Boolean))];
+    const name=('작업일보_'+(d1===d2?d1:d1+'~'+d2)+(co.length===1?'_'+co[0]:'')+'.xlsx').replace(/[\\/:*?"<>|]/g,'-');
+    made={name,ids:L.map(r=>r.id),file:new File([buf],name,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})};
+    $('rName').textContent=name;
+    $('rInfo').textContent=`일보 ${L.length}건 · 사진 ${total-miss}장 · ${buf.byteLength<1048576?Math.max(1,Math.round(buf.byteLength/1024))+'KB':(buf.byteLength/1048576).toFixed(1)+'MB'}`+(miss?` · 사진 ${miss}장 없음`:'');
+    $('ready').hidden=false;$('lst').textContent='엑셀이 준비됐습니다. 아래에서 보내세요.';
+    $('ready').scrollIntoView({behavior:'smooth',block:'center'});
+  }catch(err){$('lst').textContent='엑셀을 만들지 못했습니다: '+(err&&err.message||err)}
+  $('mk').disabled=!sel.size;
+};
+async function markSent(){if(!made)return;const now=new Date().toISOString();
+  for(const id of made.ids){const r=reports.find(x=>x.id===id);if(r&&!r.sentAt){await dbPut('reports',{...r,sentAt:now})}}await loadReports()}
+$('share').onclick=async()=>{if(!made)return;
+  const data={files:[made.file],title:made.name};
+  if(navigator.canShare&&navigator.canShare(data)){
+    try{await navigator.share(data);await markSent();$('lst').textContent='보냈습니다.'}
+    catch(err){if(err&&err.name!=='AbortError')$('lst').textContent='공유를 열지 못했습니다. "파일로 저장"을 눌러 주세요.'}
+  }else $('lst').textContent='이 휴대폰에서는 바로 보내기가 안 됩니다. "파일로 저장" 후 카톡에서 파일을 첨부해 주세요.';
+};
+$('dl').onclick=async()=>{if(!made)return;const u=URL.createObjectURL(made.file),a=document.createElement('a');a.href=u;a.download=made.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  if(await ask('파일을 저장했나요? 확인을 누르면 이 일보들을 "보냄"으로 표시합니다.'))await markSent()};
+
+// ---------- 설정 ----------
+async function showUsage(){const ph=await dbAll('photos');const bytes=ph.reduce((a,p)=>a+(p.blob&&p.blob.size||0),0);
+  $('usage').textContent=`일보 ${reports.length}건 · 사진 ${ph.length}장 · ${(bytes/1048576).toFixed(1)}MB 사용 중`}
+$('clean').onclick=async()=>{const cut=new Date(Date.now()-30*864e5).toISOString();const old=reports.filter(r=>r.sentAt&&r.sentAt<cut);
+  if(!old.length){$('usage').textContent='정리할 일보가 없습니다 (보낸 지 30일 지난 일보만 정리합니다).';return}
+  if(!await ask(`보낸 지 30일 지난 일보 ${old.length}건과 사진을 이 휴대폰에서 지울까요? 되돌릴 수 없습니다.`))return;
+  for(const r of old){await dbDel('reports',r.id);for(const p of r.photos)await dbDel('photos',p.id).catch(()=>{})}
+  await loadReports();showUsage()};
+
+// ---------- 화면 전환 ----------
+function route(){const h=location.hash||'#write';$('vWrite').hidden=h!=='#write';$('vList').hidden=h!=='#list';$('vSet').hidden=h!=='#set';
+  $('tWrite').toggleAttribute('aria-current',h==='#write');$('tList').toggleAttribute('aria-current',h==='#list');$('tSet').toggleAttribute('aria-current',h==='#set');
+  if(h==='#list')renderList();if(h==='#set')showUsage()}
+addEventListener('hashchange',route);
+
+// 설치 안내
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(!standalone){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const n=$('install');n.hidden=false;
+  n.textContent=ios?'앱으로 설치하기: Safari 아래쪽 공유 버튼(□↑) → "홈 화면에 추가" → 추가. 이후에는 홈 화면의 "작업일보" 아이콘으로 여세요.'
+    :'앱으로 설치하기: Chrome 오른쪽 위 ⋮ 메뉴 → "홈 화면에 추가" 또는 "앱 설치". 이후에는 홈 화면의 "작업일보" 아이콘으로 여세요.'}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+// 시작
+showPj();loadDraft();
+if(!editingId&&F.date<today()&&!F.rows.some(rowFilled)&&!F.photos.length)F.date=today();
+F.photos=F.photos.filter(p=>p.id);
+fillForm();route();updBar();
+loadReports().catch(err=>msg('휴대폰 저장소를 열지 못했습니다: '+(err&&err.message||err)));
+}
+</script>
+</body>
+</html>
