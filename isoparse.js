@@ -107,6 +107,12 @@
       }
     });
     out.forEach(b => { for (const k in b) b[k] = String(b[k]).replace(/\s+/g, ' ').trim(); });
+    // SHORT CODE와 ITEM 열이 붙어 읽힌 경우 (예: "TB PC01-000000110") 나누기
+    out.forEach(b => {
+      const tok = (b.code + ' ' + b.ident).split(' ').filter(Boolean);
+      const id = tok.find(t => /^[A-Z]{2}\d{2}-\d{6,}$/.test(t));
+      if (id) { b.ident = id; b.code = tok.filter(t => t !== id).join(' '); }
+    });
     return out;
   }
 

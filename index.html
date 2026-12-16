@@ -350,6 +350,14 @@ let DBI=null,curIso=null;const isoData={},invCache={};
 const codeName=c=>(DBI&&DBI.codes&&DBI.codes[c])||DEF_CODES[c]||'';
 const normIso=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const shortDesc=d=>String(d||'').replace(/\s+(HYGIENIC|BW|ASME|ASTM|SMLS|EFW)\b.*$/i,'').slice(0,40);
+const IDENT_RE=/^[A-Z]{2}\d{2}-\d{6,}$/;
+function fixBom(d){for(const b of d.bom||[]){
+    const tok=[...String(b.code||'').split(/\s+/),...String(b.ident||'').split(/\s+/)].filter(Boolean);
+    const id=tok.find(t=>IDENT_RE.test(t));
+    if(id&&b.ident!==id){b.ident=id;b.code=tok.filter(t=>t!==id).join(' ')}
+    else if(!b.ident&&tok.length===1&&!b.code){b.ident=tok[0]}
+    if(!b.ident&&b.code&&!/\s/.test(b.code)&&!/^[A-Z]{1,4}\d?$/.test(b.code)){b.ident=b.code;b.code=''}
+  }return d}
 const bomName=b=>{const v=invCache[b.ident];return (v&&v.it)||codeName(b.code)||shortDesc(b.desc)};
 function showDbNote(){const n=$('dbNote');
   n.textContent=DBI&&DBI.list&&DBI.list.length?`도면 DB: ISO ${DBI.list.length.toLocaleString()}개 · 목록에 없는 이음은 아래 "+ 행 추가"로 직접 입력`
@@ -373,12 +381,12 @@ async function getIso(iso){
   if(isoData[iso])return isoData[iso];
   let c=null;try{c=await dbGet('kv','iso:'+iso)}catch(e){}
   const useInv=async d=>{for(const b of d.bom||[])if(b.ident&&!invCache[b.ident]){try{const x=await dbGet('kv','inv:'+b.ident);if(x)invCache[b.ident]=x.v}catch(e){}}};
-  if(c&&(!navigator.onLine||!DBI||c.ver===DBI.ver)){isoData[iso]=c.d;await useInv(c.d);return c.d}
+  if(c&&(!navigator.onLine||!DBI||c.ver===DBI.ver)){isoData[iso]=fixBom(c.d);await useInv(c.d);return c.d}
   try{const j=await api('dbIso',{isos:[iso]});const d=j.isos&&j.isos[iso];if(!d)throw new Error('도면 DB에 없는 ISO입니다');
     await dbPut('kv',{k:'iso:'+iso,ver:j.ver,d});
     for(const id in j.inv||{}){invCache[id]=j.inv[id];dbPut('kv',{k:'inv:'+id,v:j.inv[id]}).catch(()=>{})}
-    isoData[iso]=d;return d}
-  catch(e){if(c){isoData[iso]=c.d;await useInv(c.d);return c.d}throw e}
+    isoData[iso]=fixBom(d);return d}
+  catch(e){if(c){isoData[iso]=fixBom(c.d);await useInv(c.d);return c.d}throw e}
 }
 async function openIso(iso){curIso=iso;$('isoPanel').innerHTML='<p class="sm">도면 불러오는 중…</p>';
   try{await getIso(iso);prefs.recent=[iso,...(prefs.recent||[]).filter(x=>x!==iso)].slice(0,6);savePrefs();renderRecent();renderIsoPanel()}
@@ -459,7 +467,7 @@ function dbRowHTML(r,i){const d=isoData[r.iso],B=(d&&d.bom)||[],M=r.mats||[];
   return `<div class="card dbc" data-i="${i}"><div class="top"><div><b style="font-size:19px">${esc(r.weld)}</b>
     <div class="sm">${esc(r.dwg)} · Rev ${esc(r.rev)}</div></div><span><button data-a="del">삭제</button></span></div>
   <div class="bomh">용접한 자재를 체크하세요 ${M.length?`<span class="tag">${M.length}개 선택</span>`:''}</div>
-  ${B.length?B.filter(b=>b.ident&&b.ident!=='SPECIALTY'||idx.has(b.no)).map(b=>item(b,idx.get(b.no),idx.has(b.no))).join(''):(d?'<p class="sm">이 도면에서 BOM을 읽지 못했습니다</p>':'<p class="sm">도면 정보를 불러오는 중… (인터넷 연결 필요)</p>')}
+  ${B.length?B.filter(b=>b.ident!=='SPECIALTY'||idx.has(b.no)).map(b=>item(b,idx.get(b.no),idx.has(b.no))).join(''):(d?'<p class="sm">이 도면에서 BOM을 읽지 못했습니다</p>':'<p class="sm">도면 정보를 불러오는 중… (인터넷 연결 필요)</p>')}
   ${orphans.map(m=>`<div class="bi on"><div class="bx" style="padding:6px 0"><b>${esc(m.nm||m.t)}</b> <span class="bm">${esc(m.size)} · ${esc(m.id)}</span></div>${matHTML(r,i,m,M.indexOf(m))}</div>`).join('')}
   <div style="margin-top:10px"><label>배관 크기 (도면 라인 사이즈 자동 입력)</label><input data-f="size" value="${esc(r.size)}" autocomplete="off"></div>
   ${tailHTML(r)}</div>`}
