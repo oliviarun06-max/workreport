@@ -1,6 +1,6 @@
 // 오프라인 사용을 위한 캐시. 앱을 고치면 VERSION 숫자를 올리세요.
-const VERSION = 'wr-v3';
-const FILES = ['./', './index.html', './config.js', './xl.js', './exceljs.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
+const VERSION = 'wr-v4';
+const FILES = ['./', './index.html', './config.js', './xl.js', './exceljs.min.js', './dbworker.js', './fflate.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

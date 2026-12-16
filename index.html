@@ -82,6 +82,34 @@ section h2{margin:0 0 12px;font-size:19px;font-weight:900}
 .bar .st{flex:1;font-size:13px;color:var(--mut);line-height:1.3}
 .bar .pri{min-width:130px}
 </style>
+<style>
+.dbx{border:2px solid var(--blue);border-radius:12px;padding:12px;margin-bottom:14px;background:light-dark(#f3f6fb,#18202c)}
+.rec{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.rec:empty{display:none}
+.rec button{min-height:34px;padding:0 10px;font-size:13px}
+.hits{display:grid;gap:6px;margin-top:8px}.hits:empty{display:none}
+.hits button{justify-content:space-between;gap:10px;text-align:left;font-weight:500;flex-wrap:wrap}
+.hits button span{color:var(--mut);font-size:13px}
+.isoh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin:12px 0 6px}
+.isoh b{font-size:17px;word-break:break-all}.isoh button{min-height:36px;padding:0 10px;font-size:14px}
+.tog{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);margin:4px 0 8px}
+.jl{display:grid;gap:6px}
+.jt{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:0;color:var(--ink);font-size:15px;cursor:pointer}
+.jt.on{border-color:var(--acc);background:light-dark(#fbeae6,#3a1f19)}
+.jt input{width:24px;height:24px;flex:none}
+.jt .jx{flex:1;min-width:0}.jt .jn{font-weight:800;font-size:16px}.jt .jm{display:block;color:var(--mut);font-size:13px}
+.jt em{font-style:normal;font-size:12px;color:var(--ok);font-weight:700}
+.dbc{border-color:var(--blue)!important}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:light-dark(#e3e8f2,#1c2433);color:var(--blue);font-weight:700}
+.mat{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+.mh{font-size:15px}.mh span{font-size:13px;color:var(--ink)}.mh small{color:var(--mut);font-size:12px;margin-left:4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{min-height:38px;padding:0 12px;font-size:14px;font-weight:600;border-radius:19px}
+.chip.sel{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip i{font-style:normal;font-size:11px;opacity:.75;margin-left:4px}
+.chip.more{border-style:dashed}
+.morebox{margin-top:8px}.morebox .chips{max-height:220px;overflow:auto}
+.hl{font-size:12px;color:var(--mut)}
+</style>
 <div id="vWrite">
   <div class="note info" id="editing" hidden></div>
   <section><h2>기본 정보</h2>
@@ -94,6 +122,14 @@ section h2{margin:0 0 12px;font-size:19px;font-weight:900}
     </div>
   </section>
   <section><h2>용접 작업 내역</h2>
+    <div class="dbx">
+      <label for="isoQ" style="font-size:15px;color:var(--ink);font-weight:700">도면(ISO)에서 이음 선택</label>
+      <input id="isoQ" placeholder="ISO 번호 일부 입력 (예: 3144006)" autocomplete="off" autocapitalize="characters" inputmode="search">
+      <div id="isoRecent" class="rec"></div>
+      <div id="isoHits" class="hits"></div>
+      <div id="isoPanel"></div>
+      <p class="sm" id="dbNote" style="margin:6px 0 0"></p>
+    </div>
     <div id="rows"></div>
     <div class="btns"><button id="addRow">+ 행 추가</button><button id="dupRow">+ 같은 도면 행 추가</button></div>
   </section>
@@ -156,6 +192,17 @@ select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);bor
 #pInfo{margin:10px 0 0;font-weight:700}
 </style>
 <div id="vOffice" hidden>
+  <section id="oDb"><h2>도면·자재 DB</h2>
+    <p id="dbInfo" class="sm" style="margin:0">확인 중…</p>
+    <div class="btns"><label style="margin:0"><input type="file" id="dbFile" accept=".xlsx" class="vh"><span class="fbtn pri">용접 이력 엑셀 올리기</span></label></div>
+    <p id="dbSt" style="margin:10px 0 0;font-weight:700"></p>
+    <p class="sm" style="margin:8px 0 0">TotalWeldingJointHistory 엑셀을 그대로 고르면 됩니다. 지지대(Support) 행은 빼고 ISO별 이음·자재·Heat 목록만 올라가며, 기존 DB는 새 파일 내용으로 바뀝니다.</p>
+    <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">자재 코드 이름표 (예: TB → TUBE)</summary>
+      <p class="sm">엑셀에서 "코드 | 이름" 두 열을 복사해 붙여넣고 저장하세요. 비워 두면 도면 BOM 기준 기본 이름(FEB, EA1, EA, CL, G)만 표시됩니다.</p>
+      <textarea id="codeTa" rows="8" placeholder="TB&#9;TUBE&#10;E&#9;90° ELBOW"></textarea>
+      <div class="btns"><button id="codeSave">이름표 저장</button><span class="sm" id="codeSt"></span></div>
+    </details>
+  </section>
   <section id="oStore"><h2>저장 공간</h2>
     <div class="meter" id="mMeter"><i id="mBar"></i></div>
     <p id="mTxt" style="margin:0" class="sm">확인 중…</p>
@@ -190,7 +237,7 @@ select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);bor
     <button id="clean">제출한 지 30일 지난 일보 정리</button>
     <p class="sm" style="margin:10px 0 0">제출한 일보는 사무실 서버에 저장되어 있으므로 휴대폰에서 지워도 됩니다.</p>
   </section>
-  <p class="sm">공사 작업일보 · 버전 2.1</p>
+  <p class="sm">공사 작업일보 · 버전 3.0</p>
 </div>
 </main>
 
@@ -209,8 +256,8 @@ const rowFilled=r=>[r.dwg,r.rev,r.size,r.weld,r.ps,r.hd,...(r.c||[])].some(v=>St
 const SERVER=(window.WR_SERVER||'').trim();
 
 // ---------- 휴대폰 저장소 ----------
-const idb=new Promise((res,rej)=>{const r=indexedDB.open('wr',1);
-  r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('reports',{keyPath:'id'});d.createObjectStore('photos',{keyPath:'id'})};
+const idb=new Promise((res,rej)=>{const r=indexedDB.open('wr',2);
+  r.onupgradeneeded=()=>{const d=r.result,has=n=>d.objectStoreNames.contains(n);if(!has('reports'))d.createObjectStore('reports',{keyPath:'id'});if(!has('photos'))d.createObjectStore('photos',{keyPath:'id'});if(!has('kv'))d.createObjectStore('kv',{keyPath:'k'})};
   r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 function tx(st,mode,fn){return idb.then(d=>new Promise((res,rej)=>{const t=d.transaction(st,mode);let out;const q=fn(t.objectStore(st));if(q)q.onsuccess=()=>out=q.result;t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error)}))}
 const dbPut=(st,v)=>tx(st,'readwrite',s=>s.put(v)),dbGet=(st,k)=>tx(st,'readonly',s=>s.get(k)),dbAll=st=>tx(st,'readonly',s=>s.getAll()),dbDel=(st,k)=>tx(st,'readwrite',s=>s.delete(k));
@@ -246,9 +293,71 @@ function showRole(){
   else g.hidden=true;
 }
 $('sCodeOk').onclick=async()=>{const c=$('sCode').value.trim();if(!c)return;$('sCodeOk').disabled=true;$('sRole').textContent='확인 중…';
-  try{const j=await api('ping',{},c);prefs.code=c;prefs.role=j.role;savePrefs();$('sCode').value='';showRole();submitPending()}
+  try{const j=await api('ping',{},c);prefs.code=c;prefs.role=j.role;savePrefs();$('sCode').value='';showRole();submitPending();loadIndex(true)}
   catch(e){$('sRole').textContent=e.message}
   $('sCodeOk').disabled=false};
+
+// ---------- 도면·자재 DB ----------
+const DEF_CODES={FEB:'FERRULE (CLAMP & BW)',EA1:'45° ELBOW (CLAMP & BW)',EA:'45° ELBOW (BW)',CL:'CLAMP',G:'GASKET'};
+let DBI=null,curIso=null,onlyWeld=true;const isoData={},heatCache={};
+const codeName=c=>(DBI&&DBI.codes&&DBI.codes[c])||DEF_CODES[c]||'';
+const normIso=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function showDbNote(){const n=$('dbNote');
+  n.textContent=DBI&&DBI.list&&DBI.list.length?`도면 DB: ISO ${DBI.list.length.toLocaleString()}개${DBI.info&&DBI.info.at?' · '+String(DBI.info.at).slice(0,10)+' 기준':''} · 목록에 없는 이음은 아래 "+ 행 추가"로 직접 입력`
+    :prefs.code?'도면 DB가 아직 없습니다. 사무실에서 용접 이력 엑셀을 올리면 여기서 이음번호를 고를 수 있습니다.':'설정 탭에서 접속 코드를 넣으면 도면 DB를 쓸 수 있습니다.'}
+async function loadIndex(force){
+  if(!DBI){try{const x=await dbGet('kv','index');if(x)DBI=x}catch(e){}}
+  showDbNote();renderRecent();
+  if(prefs.code&&SERVER&&navigator.onLine){try{const v=await api('dbVer');
+    if(force||(v.ver&&(!DBI||DBI.ver!==v.ver))||(!v.ver&&DBI)){const j=await api('dbIndex');DBI={k:'index',ver:j.ver,info:j.info,list:j.list||[],codes:j.codes||{}};await dbPut('kv',DBI)}}catch(e){}}
+  showDbNote();renderRecent();
+}
+function renderRecent(){const R=(prefs.recent||[]).filter(x=>x!==curIso);
+  $('isoRecent').innerHTML=R.length&&!$('isoQ').value?'<span class="sm" style="align-self:center">최근:</span>'+R.map(x=>`<button type="button" data-iso="${esc(x)}">${esc(x)}</button>`).join(''):''}
+$('isoQ').addEventListener('input',()=>{const q=normIso($('isoQ').value),H=$('isoHits');renderRecent();
+  if(!q){H.innerHTML='';return}
+  if(!DBI||!DBI.list||!DBI.list.length){H.innerHTML='<p class="sm">도면 DB가 없습니다</p>';return}
+  const out=[];for(const r of DBI.list){if(normIso(r[0]).includes(q)){out.push(r);if(out.length>=20)break}}
+  H.innerHTML=out.length?out.map(r=>`<button type="button" data-iso="${esc(r[0])}"><b>${esc(r[0])}</b><span>Rev ${esc(r[1])} · 이음 ${esc(r[3])}개</span></button>`).join(''):'<p class="sm">일치하는 ISO가 없습니다</p>'});
+for(const id of ['isoHits','isoRecent'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-iso]');if(!b)return;$('isoHits').innerHTML='';$('isoQ').value='';openIso(b.dataset.iso)});
+async function getIso(iso){
+  if(isoData[iso])return isoData[iso];
+  let c=null;try{c=await dbGet('kv','iso:'+iso)}catch(e){}
+  if(c&&(!navigator.onLine||!DBI||c.ver===DBI.ver)){isoData[iso]=c.d;return c.d}
+  try{const j=await api('dbIso',{isos:[iso]});const d=j.isos&&j.isos[iso];if(!d)throw new Error('도면 DB에 없는 ISO입니다');
+    await dbPut('kv',{k:'iso:'+iso,ver:j.ver,d});
+    for(const id in j.heats||{}){heatCache[id]=j.heats[id];dbPut('kv',{k:'heat:'+id,h:j.heats[id]}).catch(()=>{})}
+    isoData[iso]=d;return d}
+  catch(e){if(c){isoData[iso]=c.d;return c.d}throw e}
+}
+async function getHeats(id){if(!id)return[];if(heatCache[id])return heatCache[id];try{const x=await dbGet('kv','heat:'+id);if(x){heatCache[id]=x.h;return x.h}}catch(e){}return[]}
+async function openIso(iso){curIso=iso;$('isoPanel').innerHTML='<p class="sm">도면 불러오는 중…</p>';
+  try{await getIso(iso);prefs.recent=[iso,...(prefs.recent||[]).filter(x=>x!==iso)].slice(0,6);savePrefs();renderRecent();renderIsoPanel()}
+  catch(e){$('isoPanel').innerHTML=`<p class="note" style="margin:8px 0 0">${esc(e.message)}${navigator.onLine?'':' — 인터넷이 연결되면 불러올 수 있습니다 (한 번 연 도면은 인터넷 없이도 열립니다)'}</p>`}}
+function renderIsoPanel(){const d=curIso&&isoData[curIso];if(!d){$('isoPanel').innerHTML='';return}
+  const J=d.j.filter(x=>!onlyWeld||x[6]!=='Groove'),on=new Set(F.rows.filter(r=>r.iso===curIso).map(r=>r.weld)),hid=d.j.length-J.length;
+  $('isoPanel').innerHTML=`<div class="isoh"><div><b>${esc(curIso)}</b><div class="sm">Rev ${esc(d.rev)} · ${esc(d.line)}</div></div><button type="button" data-a="close">닫기</button></div>
+  <label class="tog"><input type="checkbox" id="onlyWeld" ${onlyWeld?'checked':''}> 용접 이음만 보기${hid?` (클램프 Groove ${hid}개 숨김)`:''}</label>
+  <div class="jl">${J.map(x=>`<label class="jt${on.has(x[0])?' on':''}"><input type="checkbox" data-j="${esc(x[0])}" ${on.has(x[0])?'checked':''}><span class="jx"><span class="jn">${esc(x[0])}</span>${x[7]?` <em>용접기록 ${esc(x[7])}</em>`:''}<span class="jm">${esc(x[2])}" · ${esc(x[6])} · ${esc(x[5])}${x[8]||x[11]?' · '+esc([x[8],x[11]].filter(Boolean).join(' + ')):''}</span></span></label>`).join('')||'<p class="sm">표시할 이음이 없습니다</p>'}</div>
+  <p class="sm" style="margin:8px 0 0">체크한 이음은 아래 작업 내역에 추가되고, 자재별 Heat 번호를 고를 수 있습니다.</p>`}
+$('isoPanel').addEventListener('click',e=>{if(e.target.closest('[data-a=close]')){curIso=null;renderIsoPanel();renderRecent()}});
+$('isoPanel').addEventListener('change',async e=>{
+  if(e.target.id==='onlyWeld'){onlyWeld=e.target.checked;renderIsoPanel();return}
+  const jn=e.target.dataset.j;if(jn==null)return;
+  const d=isoData[curIso],x=d&&d.j.find(y=>y[0]===jn);if(!x)return;
+  if(e.target.checked){
+    F.rows=F.rows.filter(r=>r.src==='db'||rowFilled(r));
+    F.rows.push({...emptyRow(),src:'db',iso:curIso,dwg:curIso,rev:d.rev,size:x[2]&&x[2]!=='0'?x[2]+'"':'',weld:jn,mc:x[5],jt:x[6],sch:x[3],
+      mats:[[x[8],x[9],x[10]],[x[11],x[12],x[13]]].filter(m=>m[0]||m[1]).map(m=>({t:m[0],id:m[1],h:m[2],dh:m[2]}))});
+  }else{const i=F.rows.findIndex(r=>r.iso===curIso&&r.weld===jn);
+    if(i>=0){const r=F.rows[i];if((r.ps||r.hd||(r.c||[]).some(Boolean))&&!await ask(`${jn} 이음에 입력한 쿠폰·용접기 번호가 있습니다. 작업 내역에서 뺄까요?`)){e.target.checked=true;return}
+      F.rows.splice(i,1);if(!F.rows.length)F.rows=[emptyRow()]}}
+  openMore=null;renderRows();renderIsoPanel();saveDraft();
+});
+// 저장된 작성 중 내용에 DB 이음이 있으면 도면 자료를 미리 불러둠
+async function warmRows(){const isos=[...new Set(F.rows.filter(r=>r.src==='db').map(r=>r.iso))];let ch=false;
+  for(const iso of isos){if(!isoData[iso]){try{await getIso(iso);ch=true}catch(e){}}}
+  if(ch)renderRows()}
 
 // ---------- 작성 ----------
 const blank=()=>({date:today(),company:prefs.company,piper:prefs.piper,welder:prefs.welder,helper:prefs.helper,rows:[emptyRow()],photos:[],remark:'',coupon:''});
@@ -261,16 +370,38 @@ function loadDraft(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if
 function msg(t,kind){const m=$('msg');m.textContent=t||'';m.className='note'+(kind?' '+kind:'');if(t)scrollTo(0,0)}
 function ask(text){return new Promise(res=>{const d=$('dlg');$('dlgT').textContent=text;const done=v=>{d.close();res(v)};$('dlgOk').onclick=()=>done(true);$('dlgNo').onclick=()=>done(false);d.showModal()})}
 
-function rowHTML(r,i){const c=r.c||[];
-  return `<div class="card" data-i="${i}"><div class="top"><b>${i+1}행</b><span><button data-a="up" ${i?'':'disabled'} aria-label="위로">↑</button> <button data-a="del">삭제</button></span></div>
-  <div><label>도면 번호 (DWG. NO.)</label><input data-f="dwg" value="${esc(r.dwg)}" placeholder="P2AH-P-3101003-01" autocapitalize="characters" autocomplete="off"></div>
-  <div class="g2" style="margin-top:8px"><div><label>Rev. 번호</label><input data-f="rev" value="${esc(r.rev)}" autocomplete="off"></div><div><label>배관 크기</label><input data-f="size" value="${esc(r.size)}" placeholder='1.5"' autocomplete="off"></div></div>
-  <div style="margin-top:8px"><label>이음번호 (Weld No.)</label><input data-f="weld" value="${esc(r.weld)}" placeholder="W-01, W-02" autocapitalize="characters" autocomplete="off"></div>
-  <div class="g2" style="margin-top:8px"><div><label>용접기 파워소스</label><input data-f="ps" value="${esc(r.ps)}" autocomplete="off"></div><div><label>헤더 넘버</label><input data-f="hd" value="${esc(r.hd)}" autocomplete="off"></div></div>
+function tailHTML(r){const c=r.c||[];
+  return `<div class="g2" style="margin-top:8px"><div><label>용접기 파워소스</label><input data-f="ps" value="${esc(r.ps)}" autocomplete="off"></div><div><label>헤더 넘버</label><input data-f="hd" value="${esc(r.hd)}" autocomplete="off"></div></div>
   <div class="coupt">쿠폰 번호 / Blind 쿠폰 번호</div>
   <div class="coup"><span></span><span class="h">MP(S15)</span><span class="h">EP(S17,S18)</span>
   ${CK.map((k,j)=>`<span>${k}</span><input data-c="${j*2}" value="${esc(c[j*2])}" aria-label="${k} MP" autocomplete="off"><input data-c="${j*2+1}" value="${esc(c[j*2+1])}" aria-label="${k} EP" autocomplete="off">`).join('')}
-  </div></div>`}
+  </div>`}
+function rowHTML(r,i){
+  if(r.src==='db')return dbRowHTML(r,i);
+  return `<div class="card" data-i="${i}"><div class="top"><b>${i+1}행 (직접 입력)</b><span><button data-a="up" ${i?'':'disabled'} aria-label="위로">↑</button> <button data-a="del">삭제</button></span></div>
+  <div><label>도면 번호 (DWG. NO.)</label><input data-f="dwg" value="${esc(r.dwg)}" placeholder="P2AH-P-3101003-01" autocapitalize="characters" autocomplete="off"></div>
+  <div class="g2" style="margin-top:8px"><div><label>Rev. 번호</label><input data-f="rev" value="${esc(r.rev)}" autocomplete="off"></div><div><label>배관 크기</label><input data-f="size" value="${esc(r.size)}" placeholder='1.5"' autocomplete="off"></div></div>
+  <div style="margin-top:8px"><label>이음번호 (Weld No.)</label><input data-f="weld" value="${esc(r.weld)}" placeholder="W-01, W-02" autocapitalize="characters" autocomplete="off"></div>
+  ${tailHTML(r)}</div>`}
+// 도면 DB에서 고른 이음: 자재·Heat를 체크로 고름
+let openMore=null,moreQ='';
+function heatOpts(r,m){const s=[];const add=v=>{if(v&&!s.includes(v))s.push(v)};add(m.dh);add(m.h);
+  const d=isoData[r.iso];if(d)for(const x of d.j){if(x[9]===m.id)add(x[10]);if(x[12]===m.id)add(x[13])}
+  return s.slice(0,12)}
+function moreList(m){const q=moreQ.trim().toUpperCase();const all=heatCache[m.id]||[];
+  const L=(q?all.filter(h=>h.toUpperCase().includes(q)):all).slice(0,40);
+  let h=L.map(v=>`<button type="button" class="chip${v===m.h?' sel':''}" data-h="${esc(v)}">${v===m.h?'✓ ':''}${esc(v)}</button>`).join('');
+  if(q&&!all.some(v=>v.toUpperCase()===q))h+=`<button type="button" class="chip" data-h="${esc(moreQ.trim())}">직접 입력: ${esc(moreQ.trim())}</button>`;
+  return h||`<span class="hl">${all.length?'검색 결과가 없습니다':'이 자재의 Heat 목록이 없습니다. Heat 번호를 직접 입력하세요'}</span>`}
+function matHTML(r,i,m,k){const nm=codeName(m.t),opts=heatOpts(r,m),key=i+':'+k;
+  return `<div class="mat" data-k="${k}"><div class="mh">자재${k+1} <b>${esc(m.t||'-')}</b>${nm?` <span>${esc(nm)}</span>`:''}<small>${esc(m.id)}</small></div>
+  <div class="chips">${opts.map(h=>`<button type="button" class="chip${h===m.h?' sel':''}" data-h="${esc(h)}">${h===m.h?'✓ ':''}${esc(h)}${h===m.dh?'<i>DB</i>':''}</button>`).join('')}<button type="button" class="chip more" data-a="more">${openMore===key?'닫기':opts.length?'다른 Heat':'Heat 선택'}</button></div>
+  ${openMore===key?`<div class="morebox"><input data-hq value="${esc(moreQ)}" placeholder="Heat 번호 검색 또는 직접 입력" autocomplete="off" autocapitalize="characters"><div class="chips" data-hl>${moreList(m)}</div></div>`:''}</div>`}
+function dbRowHTML(r,i){
+  return `<div class="card dbc" data-i="${i}"><div class="top"><div><b style="font-size:18px">${esc(r.weld)}</b> <span class="tag">${esc(r.jt||'')}</span>
+    <div class="sm">${esc(r.dwg)} · Rev ${esc(r.rev)} · ${esc(r.size)} · ${esc(r.mc||'')}</div></div><span><button data-a="del">삭제</button></span></div>
+  ${(r.mats||[]).map((m,k)=>matHTML(r,i,m,k)).join('')||'<p class="sm">DB에 자재 정보가 없는 이음입니다</p>'}
+  ${tailHTML(r)}</div>`}
 const renderRows=()=>{$('rows').innerHTML=F.rows.map(rowHTML).join('')};
 async function renderPhotos(){
   const html=await Promise.all(F.photos.map(async(p,i)=>p.busy?`<figure><div class="wait">사진 처리 중…</div></figure>`:
@@ -282,15 +413,20 @@ const fid=k=>'f'+k[0].toUpperCase()+k.slice(1);
 function fillForm(){
   FIELDS.forEach(k=>{$(fid(k)).value=F[k]||''});
   if(!F.rows.length)F.rows=[emptyRow()];
-  renderRows();renderPhotos();
+  renderRows();renderPhotos();warmRows();
   const e=$('editing');e.hidden=!editingId;
   if(editingId)e.textContent=`${F.date} ${F.welder||F.company||''} 일보를 고치는 중입니다. 제출하면 사무실에 있는 내용도 바뀝니다.`;
 }
 FIELDS.forEach(k=>$(fid(k)).addEventListener('input',e=>{F[k]=e.target.value;saveDraft()}));
 $('rows').addEventListener('input',e=>{const card=e.target.closest('.card');if(!card)return;const r=F.rows[+card.dataset.i];
+  if(e.target.dataset.hq!=null){moreQ=e.target.value;const k=+e.target.closest('.mat').dataset.k;e.target.parentNode.querySelector('[data-hl]').innerHTML=moreList(r.mats[k]);return}
   if(e.target.dataset.f)r[e.target.dataset.f]=e.target.value;else if(e.target.dataset.c!=null){r.c=r.c||['','','','','',''];r.c[+e.target.dataset.c]=e.target.value}saveDraft()});
-$('rows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.closest('.card').dataset.i;
-  if(b.dataset.a==='del'){F.rows.splice(i,1);if(!F.rows.length)F.rows=[emptyRow()]}
+$('rows').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const i=+b.closest('.card').dataset.i;const r=F.rows[i];
+  const mat=b.closest('.mat');
+  if(mat&&b.dataset.h!=null){const m=r.mats[+mat.dataset.k];m.h=m.h===b.dataset.h?'':b.dataset.h;openMore=null;moreQ='';renderRows();saveDraft();return}
+  if(mat&&b.dataset.a==='more'){const key=i+':'+mat.dataset.k;if(openMore===key){openMore=null}else{openMore=key;moreQ='';await getHeats(r.mats[+mat.dataset.k].id)}
+    renderRows();const q=$('rows').querySelector('[data-hq]');if(q)q.focus();return}
+  if(b.dataset.a==='del'){openMore=null;F.rows.splice(i,1);if(!F.rows.length)F.rows=[emptyRow()];if(curIso)renderIsoPanel()}
   if(b.dataset.a==='up'&&i>0)[F.rows[i-1],F.rows[i]]=[F.rows[i],F.rows[i-1]];
   renderRows();saveDraft()});
 $('addRow').onclick=()=>{F.rows.push(emptyRow());renderRows();saveDraft();$('rows').lastElementChild.querySelector('input').focus()};
@@ -435,7 +571,7 @@ $('oXl').onclick=async()=>{
       try{const j=await api('photo',{id});imgs.set(id,'data:image/jpeg;base64,'+j.data)}catch(e){miss++}
       n++;$('ost').textContent=`사진 받는 중… ${n}/${ids.length}`}}));
     $('ost').textContent='엑셀 만드는 중…';
-    const wb=await buildDailyWorkbook(ExcelJS,L,{project:prefs.project,fetchImage:async p=>imgs.get(p.id)||null});
+    const wb=await buildDailyWorkbook(ExcelJS,L,{project:prefs.project,codeName,fetchImage:async p=>imgs.get(p.id)||null});
     const buf=await wb.xlsx.writeBuffer();
     const d1=L[0].date,d2=L[L.length-1].date,co=[...new Set(L.map(r=>r.company).filter(Boolean))];
     const name=('작업일보_'+(d1===d2?d1:d1+'~'+d2)+(co.length===1?'_'+co[0]:'')+'.xlsx').replace(/[\\/:*?"<>|]/g,'-');
@@ -477,6 +613,34 @@ $('pGo').onclick=async()=>{
   const msgKeep=$('pInfo').textContent;await loadUsage();$('pInfo').textContent=msgKeep;
 };
 
+// ---------- 도면 DB 올리기 ----------
+async function showDbInfo(){await loadIndex();const i=DBI&&DBI.info||{};
+  $('dbInfo').textContent=DBI&&DBI.list&&DBI.list.length?`현재 DB: ${i.file||''} · ${String(i.at||'').slice(0,10)} 올림 · ISO ${DBI.list.length.toLocaleString()}개 · 용접 이음 ${(+i.joints||0).toLocaleString()}개`:'아직 올린 도면 DB가 없습니다';
+  if(document.activeElement!==$('codeTa'))$('codeTa').value=Object.entries(DBI&&DBI.codes||{}).map(([a,b])=>a+'\t'+b).join('\n')}
+$('dbFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const st=$('dbSt');
+  st.textContent='엑셀 읽는 중…';
+  let res;
+  try{res=await new Promise((ok,no)=>{const w=new Worker('dbworker.js');
+    w.onmessage=m=>{const d=m.data;if(d.type==='progress')st.textContent=`엑셀 읽는 중… ${d.phase}/2단계 ${Math.round(d.pct*100)}%`;else if(d.type==='done'){w.terminate();ok(d)}else if(d.type==='error'){w.terminate();no(new Error(d.message))}};
+    w.onerror=ev=>{w.terminate();no(new Error(ev.message||'읽기 실패'))};w.postMessage({file:f})})}
+  catch(err){st.textContent='엑셀을 읽지 못했습니다: '+err.message+' (회사 보안으로 암호화된 파일이면 읽을 수 없습니다. 시스템에서 받은 원본 파일을 올려 주세요)';return}
+  const s=res.stats;
+  if(!await ask(`ISO ${s.isos.toLocaleString()}개, 용접 이음 ${s.joints.toLocaleString()}개(지지대 ${s.supports.toLocaleString()}개 제외)를 서버에 올립니다. 기존 도면 DB는 이 파일로 바뀝니다. 계속할까요?`)){st.textContent='취소했습니다';return}
+  $('dbFile').disabled=true;
+  try{st.textContent='서버 준비 중…';await api('dbBegin');
+    const L=res.isoList,CH=400;
+    for(let i=0;i<L.length;i+=CH){const rows=L.slice(i,i+CH).map(k=>{const o=res.isos[k];return[k,o.rev,o.line,String(o.j.length),JSON.stringify(o.j)]});
+      await api('dbChunk',{kind:'iso',rows});st.textContent=`도면 올리는 중… ${Math.min(L.length,i+CH).toLocaleString()} / ${L.length.toLocaleString()}`}
+    const H=Object.entries(res.heats);
+    for(let i=0;i<H.length;i+=60){await api('dbChunk',{kind:'heat',rows:H.slice(i,i+60).map(([k,v])=>[k,JSON.stringify(v)])});st.textContent=`Heat 목록 올리는 중… ${Math.min(H.length,i+60)} / ${H.length}`}
+    await api('dbCommit',{info:{file:f.name,joints:s.joints,rows:s.rows}});
+    st.textContent=`올리기 완료: ISO ${s.isos.toLocaleString()}개 · 용접 이음 ${s.joints.toLocaleString()}개. 현장 휴대폰은 앱을 다시 열면 새 DB를 받습니다.`;
+    for(const k in isoData)delete isoData[k];await loadIndex(true);await showDbInfo()}
+  catch(err){st.textContent='서버에 올리지 못했습니다: '+err.message+' — 다시 올려 주세요 (기존 DB는 그대로 남아 있습니다)'}
+  $('dbFile').disabled=false};
+$('codeSave').onclick=async()=>{const rows=$('codeTa').value.split(/\r?\n/).map(l=>{const p=l.split('\t');return p.length>1?[p[0].trim(),p.slice(1).join(' ').trim()]:[l.trim(),'']}).filter(r=>r[0]);
+  $('codeSave').disabled=true;try{const j=await api('setCodes',{rows});$('codeSt').textContent=`${j.n}개 저장했습니다`;await loadIndex(true);showDbInfo()}catch(e){$('codeSt').textContent='저장하지 못했습니다: '+e.message}$('codeSave').disabled=false};
+
 // ---------- 설정 ----------
 async function showUsage(){const ph=await dbAll('photos');const bytes=ph.reduce((a,p)=>a+(p.blob&&p.blob.size||0),0);
   $('usage').textContent=`이 휴대폰: 일보 ${mine.length}건 · 사진 ${ph.length}장 · ${(bytes/1048576).toFixed(1)}MB`}
@@ -490,7 +654,7 @@ $('clean').onclick=async()=>{const cut=new Date(Date.now()-30*864e5).toISOString
 const VIEWS={write:'vWrite',mine:'vMine',office:'vOffice',set:'vSet'},TABS={write:'tWrite',mine:'tMine',office:'tOffice',set:'tSet'};
 function route(){let h=(location.hash||'#write').slice(1);if(!VIEWS[h]||(h==='office'&&prefs.role!=='office'))h='write';
   for(const k in VIEWS){$(VIEWS[k]).hidden=k!==h;$(TABS[k]).toggleAttribute('aria-current',k===h)}
-  if(h==='mine')renderMine();if(h==='set')showUsage();if(h==='office'){if(!office.length)loadOffice();loadUsage()}}
+  if(h==='mine')renderMine();if(h==='set')showUsage();if(h==='office'){if(!office.length)loadOffice();loadUsage();showDbInfo()}}
 addEventListener('hashchange',route);
 
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -506,7 +670,7 @@ showPj();showRole();loadDraft();
 if(!editingId&&F.date<today()&&!F.rows.some(rowFilled)&&!F.photos.length)F.date=today();
 F.photos=F.photos.filter(p=>p.id);
 fillForm();updBar();
-loadMine().then(()=>{route();submitPending()}).catch(err=>msg('휴대폰 저장소를 열지 못했습니다: '+(err&&err.message||err)));
+loadMine().then(()=>{route();submitPending();loadIndex()}).catch(err=>msg('휴대폰 저장소를 열지 못했습니다: '+(err&&err.message||err)));
 }
 </script>
 </body>
