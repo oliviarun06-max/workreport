@@ -150,30 +150,33 @@
     }
   }
 
-  // 도면 DB에서 고른 이음의 자재·Heat 기록표
+  // 도면 DB에서 고른 용접의 자재·Heat 기록표 (용접 1개 × 자재 1개 = 1행)
   function trackSheet(wb, reports, used, codeName) {
     const T = [];
-    for (const rep of reports) for (const r of rep.rows || []) if (r && r.src === 'db') T.push([rep, r]);
+    for (const rep of reports) for (const r of rep.rows || []) if (r && r.src === 'db') {
+      const M = r.mats && r.mats.length ? r.mats : [null];
+      M.forEach(m => T.push([rep, r, m]));
+    }
     if (!T.length) return;
     const ws = wb.addWorksheet(safeName('자재추적', used), { views: [{ state: 'frozen', ySplit: 3, showGridLines: false }] });
-    const H = ['날짜', '업체', '용접사', '도면번호 (ISO)', 'Rev', '이음번호', 'Size', 'Mat Class', 'Joint Type',
-      '자재1 코드', '자재1 품목', '자재1 Ident Code', '자재1 Heat No', '자재2 코드', '자재2 품목', '자재2 Ident Code', '자재2 Heat No'];
-    ws.columns = [11, 12, 9, 26, 6, 9, 7, 9, 10, 9, 18, 17, 16, 9, 18, 17, 16].map(w => ({ width: w }));
+    const H = ['날짜', '업체', '용접사', '도면번호 (ISO)', 'Rev', '용접번호', 'BOM No', '품목', 'Size', 'Class', 'Short Code', 'Ident Code', 'Heat No.'];
+    ws.columns = [11, 12, 9, 24, 6, 9, 7, 22, 9, 7, 9, 17, 18].map(w => ({ width: w }));
     ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0,
       margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 }, printTitlesRow: '3:3' };
-    put(ws, 'A1:Q1', '자재 추적표 (용접 이음별 Heat No.)', { size: 14, bold: true, border: false, h: 'left' });
+    put(ws, 'A1:M1', '자재 추적표 (용접별 자재 Heat No.)', { size: 14, bold: true, border: false, h: 'left' });
     ws.getRow(1).height = 26;
     const d1 = reports.map(r => r.date).filter(Boolean).sort();
-    put(ws, 'A2:Q2', (d1.length ? d1[0] + (d1[0] !== d1[d1.length - 1] ? ' ~ ' + d1[d1.length - 1] : '') : '') + '   /   ' + T.length + '개 이음', { size: 10, border: false, h: 'left' });
+    const nW = new Set(T.map(([rep, r]) => rep.id + '|' + r.iso + '|' + r.weld)).size;
+    put(ws, 'A2:M2', (d1.length ? d1[0] + (d1[0] !== d1[d1.length - 1] ? ' ~ ' + d1[d1.length - 1] : '') : '') + '   /   용접 ' + nW + '개 · 자재 ' + T.filter(t => t[2]).length + '개', { size: 10, border: false, h: 'left' });
     H.forEach((h, k) => { const c = ws.getCell(3, k + 1); c.value = h; cellStyle(c, { bold: true, size: 9 }); c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F2F2' } }; });
-    ws.getRow(3).height = 28;
-    T.forEach(([rep, r], n) => {
-      const m = r.mats || [], a = m[0] || {}, b = m[1] || {};
-      const v = [rep.date, rep.company, rep.welder, r.dwg, r.rev, r.weld, r.size, r.mc, r.jt,
-        a.t, codeName(a.t || ''), a.id, a.h, b.t, codeName(b.t || ''), b.id, b.h];
-      v.forEach((x, k) => { const c = ws.getCell(4 + n, k + 1); c.value = x == null ? '' : String(x); cellStyle(c, { size: 9 }); });
-      if (!a.h && a.id) ws.getCell(4 + n, 13).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF2CC' } };
-      if (!b.h && b.id) ws.getCell(4 + n, 17).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF2CC' } };
+    ws.getRow(3).height = 24;
+    const Y = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF2CC' } };
+    T.forEach(([rep, r, m], n) => {
+      const v = [rep.date, rep.company, rep.welder, r.dwg, r.rev, r.weld,
+        m ? m.no : '', m ? (m.nm || codeName(m.t || '')) : '(자재 선택 안 함)', m ? m.size : '', m ? m.cls : '', m ? m.t : '', m ? m.id : '', m ? m.h : ''];
+      v.forEach((x, k) => { const c = ws.getCell(4 + n, k + 1); c.value = x == null ? '' : String(x); cellStyle(c, { size: 9, h: k === 7 ? 'left' : 'center' }); });
+      if (!m || !m.h) ws.getCell(4 + n, 13).fill = Y;
+      if (!m) ws.getCell(4 + n, 8).fill = Y;
     });
     ws.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3 + T.length, column: H.length } };
   }
