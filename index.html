@@ -148,7 +148,23 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 td button{min-height:36px;padding:0 10px;font-size:14px}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 8px;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-6.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
 </style>
+<style>
+.meter{height:14px;border-radius:7px;background:light-dark(#e2ded8,#2e2a26);overflow:hidden;margin:4px 0 8px}
+.meter i{display:block;height:100%;width:0;background:var(--ok);border-radius:7px}
+.meter.warn i{background:#d08a1e}.meter.full i{background:var(--acc)}
+select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);min-height:44px}
+#pInfo{margin:10px 0 0;font-weight:700}
+</style>
 <div id="vOffice" hidden>
+  <section id="oStore"><h2>저장 공간</h2>
+    <div class="meter" id="mMeter"><i id="mBar"></i></div>
+    <p id="mTxt" style="margin:0" class="sm">확인 중…</p>
+    <div class="btns" style="margin-top:14px"><label for="pMonths" style="margin:0;font-size:15px;color:var(--ink)">정리 대상:</label>
+      <select id="pMonths"><option value="3">3개월 지난 일보</option><option value="6" selected>6개월 지난 일보</option><option value="12">1년 지난 일보</option></select></div>
+    <p id="pInfo"></p>
+    <div class="btns"><button id="pXl">이 일보들 엑셀 먼저 받기</button><button class="pri" id="pGo">정리하기 (서버에서 삭제)</button></div>
+    <p class="sm" style="margin:10px 0 0">지운 사진은 구글 드라이브 휴지통으로 가며 30일 뒤 완전히 지워집니다. 바로 공간을 비우려면 drive.google.com → 휴지통 → "휴지통 비우기"를 누르세요.</p>
+  </section>
   <div class="flt">
     <div><label for="oFrom">시작일</label><input type="date" id="oFrom"></div>
     <div><label for="oTo">종료일</label><input type="date" id="oTo"></div>
@@ -174,7 +190,7 @@ td button{min-height:36px;padding:0 10px;font-size:14px}
     <button id="clean">제출한 지 30일 지난 일보 정리</button>
     <p class="sm" style="margin:10px 0 0">제출한 일보는 사무실 서버에 저장되어 있으므로 휴대폰에서 지워도 됩니다.</p>
   </section>
-  <p class="sm">공사 작업일보 · 버전 2.0</p>
+  <p class="sm">공사 작업일보 · 버전 2.1</p>
 </div>
 </main>
 
@@ -430,6 +446,37 @@ $('oXl').onclick=async()=>{
   $('oXl').disabled=!osel.size;
 };
 
+
+// ---------- 저장 공간 ----------
+let pBefore='',pCount=0;
+const gb=b=>(b/1073741824).toFixed(b<1073741824*10?1:0)+'GB';
+function cutoff(){const m=+$('pMonths').value,d=new Date();d.setMonth(d.getMonth()-m);return ymd(d)}
+const dayBefore=s=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()-1);return ymd(d)};
+async function loadUsage(){
+  pBefore=cutoff();$('pInfo').textContent='확인 중…';$('pGo').disabled=$('pXl').disabled=true;
+  try{const u=await api('usage',{before:pBefore});
+    const pct=u.limit?u.used/u.limit*100:0;
+    $('mBar').style.width=Math.min(100,pct).toFixed(1)+'%';$('mMeter').className='meter'+(pct>=90?' full':pct>=80?' warn':'');
+    $('mTxt').textContent=(u.limit?`구글 드라이브 ${gb(u.used)} / ${gb(u.limit)} 사용 (${pct.toFixed(0)}%)`:'드라이브 용량을 읽지 못했습니다')+` · 서버 일보 ${u.count}건`+(u.oldest?` · 가장 오래된 일보 ${u.oldest}`:'')+(pct>=80?' — 용량이 부족해지고 있습니다. 오래된 일보를 정리하세요.':'');
+    pCount=u.old;
+    $('pInfo').textContent=u.old?`${dayBefore(pBefore)} 이전 일보 ${u.old}건 · 사진 ${u.oldPhotos}장`:`${dayBefore(pBefore)} 이전 일보가 없습니다`;
+    $('pGo').disabled=$('pXl').disabled=!u.old;
+  }catch(e){$('mTxt').textContent='저장 공간을 확인하지 못했습니다: '+e.message;$('pInfo').textContent=''}
+}
+$('pMonths').onchange=loadUsage;
+$('pXl').onclick=async()=>{$('oFrom').value='';$('oTo').value=dayBefore(pBefore);$('oQ').value='';await loadOffice();
+  oFiltered().forEach(r=>osel.add(r.id));renderOffice();$('ost').textContent=`정리 대상 ${osel.size}건을 선택했습니다. "엑셀 다운로드"를 누르세요`;$('oXl').scrollIntoView({block:'center'})};
+$('pGo').onclick=async()=>{
+  if(!pCount)return;
+  if(!await ask(`${dayBefore(pBefore)} 이전 일보 ${pCount}건과 사진을 서버에서 삭제합니다. 되돌릴 수 없습니다. 고객사 제출용 엑셀은 먼저 받아 두셨나요?`))return;
+  $('pGo').disabled=$('pXl').disabled=true;let tot=0,ph=0;
+  try{for(let i=0;i<50;i++){const r=await api('purge',{before:pBefore});tot+=r.removed;ph+=r.photos;$('pInfo').textContent=`정리 중… 일보 ${tot}건 · 사진 ${ph}장 삭제`;if(!r.remaining)break}
+    $('pInfo').textContent=`정리 완료: 일보 ${tot}건 · 사진 ${ph}장 삭제`;
+  }catch(e){$('pInfo').textContent=`정리 중 오류 (${tot}건까지 삭제됨): ${e.message}`}
+  osel.clear();const d0=new Date();$('oFrom').value=ymd(new Date(d0.getFullYear(),d0.getMonth(),1));$('oTo').value=today();await loadOffice();
+  const msgKeep=$('pInfo').textContent;await loadUsage();$('pInfo').textContent=msgKeep;
+};
+
 // ---------- 설정 ----------
 async function showUsage(){const ph=await dbAll('photos');const bytes=ph.reduce((a,p)=>a+(p.blob&&p.blob.size||0),0);
   $('usage').textContent=`이 휴대폰: 일보 ${mine.length}건 · 사진 ${ph.length}장 · ${(bytes/1048576).toFixed(1)}MB`}
@@ -443,7 +490,7 @@ $('clean').onclick=async()=>{const cut=new Date(Date.now()-30*864e5).toISOString
 const VIEWS={write:'vWrite',mine:'vMine',office:'vOffice',set:'vSet'},TABS={write:'tWrite',mine:'tMine',office:'tOffice',set:'tSet'};
 function route(){let h=(location.hash||'#write').slice(1);if(!VIEWS[h]||(h==='office'&&prefs.role!=='office'))h='write';
   for(const k in VIEWS){$(VIEWS[k]).hidden=k!==h;$(TABS[k]).toggleAttribute('aria-current',k===h)}
-  if(h==='mine')renderMine();if(h==='set')showUsage();if(h==='office'&&!office.length)loadOffice()}
+  if(h==='mine')renderMine();if(h==='set')showUsage();if(h==='office'){if(!office.length)loadOffice();loadUsage()}}
 addEventListener('hashchange',route);
 
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
