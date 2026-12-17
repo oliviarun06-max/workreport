@@ -33,6 +33,9 @@ label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
 <style>
 header{background:#141210;color:#f1eee9;padding-top:env(safe-area-inset-top)}
 .hd{max-width:1000px;margin:0 auto;padding:16px 16px 0}
+.hd{position:relative}
+.hd .logo{position:absolute;top:16px;right:16px;background:#fff;border-radius:8px;padding:5px 9px;line-height:0}
+.hd .logo img{height:22px;width:auto}
 .hd h1{margin:0;font-size:32px;line-height:1.05;font-weight:900}
 .hd .pj{color:#c9c2b8;font-size:14px;margin-top:6px}
 nav{display:flex;gap:4px;margin-top:14px}
@@ -53,6 +56,7 @@ section h2{margin:0 0 12px;font-size:19px;font-weight:900}
 .sm{font-size:13px;color:var(--mut)}
 </style>
 <header><div class="hd">
+  <div class="logo"><img src="logo.png" alt="YUNSUNG F&amp;C"></div>
   <h1>작업일보</h1>
   <div class="pj" id="pj"></div>
   <nav><a href="#write" id="tWrite">작성</a><a href="#mine" id="tMine">내 일보<b id="pend"></b></a><a href="#office" id="tOffice" hidden>사무실</a><a href="#set" id="tSet">설정</a></nav>
