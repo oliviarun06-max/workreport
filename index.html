@@ -183,7 +183,7 @@ dialog.sigd{max-width:640px}
 #sigCv{display:block;width:100%;aspect-ratio:900/330;background:#fff;border:2px dashed #9a948b;border-radius:10px;touch-action:none;cursor:crosshair}
 </style>
 <div id="vMine" hidden>
-  <p class="sm" style="margin:0 0 4px">이 휴대폰에서 작성한 일보입니다. "제출 완료"가 된 일보는 사무실에서 바로 받아볼 수 있습니다.</p>
+  <p class="sm" style="margin:0 0 4px"><b id="mineWho"></b> "제출 완료"가 된 일보는 사무실에서 바로 받아볼 수 있습니다.</p>
   <div id="items"></div>
   <div class="bar"><div><span class="st" id="mst"></span><button class="pri" id="retry">대기 중인 일보 제출</button></div></div>
 </div>
@@ -388,13 +388,13 @@ function applyWelder(){const W=prefs.welder;if(!W)return;
 $('wLogin').onclick=async()=>{const c=$('wCode').value.trim(),p=$('wPin').value.trim();if(!c||!p){$('wSt').textContent='용접사 코드와 PIN을 넣으세요';return}
   $('wLogin').disabled=true;$('wSt').textContent='확인 중…';
   try{const code='W:'+c+':'+p;const j=await api('ping',{},code);if(!j.welder)throw new Error('용접사 정보를 받지 못했습니다');
-    prefs.code=code;prefs.role=j.role;prefs.welder=j.welder;savePrefs();$('wPin').value='';applyWelder();renderRows();saveDraft();showRole();submitPending();loadIndex(true)}
+    prefs.code=code;prefs.role=j.role;prefs.welder=j.welder;savePrefs();$('wPin').value='';applyWelder();renderRows();saveDraft();showRole();await loadMine();submitPending();loadIndex(true)}
   catch(e){$('wSt').textContent=e.message}
   $('wLogin').disabled=false};
 $('wLogout').onclick=async()=>{if(!await ask('용접사 로그아웃할까요? 제출 대기 중인 일보는 다시 로그인하면 제출됩니다.'))return;
-  prefs.welder=null;prefs.code='';prefs.role='';savePrefs();showRole();showDbNote()};
+  prefs.welder=null;prefs.code='';prefs.role='';savePrefs();showRole();showDbNote();loadMine()};
 $('sCodeOk').onclick=async()=>{const c=$('sCode').value.trim();if(!c)return;$('sCodeOk').disabled=true;$('sRole').textContent='확인 중…';
-  try{const j=await api('ping',{},c);prefs.code=c;prefs.role=j.role;prefs.welder=null;savePrefs();$('sCode').value='';showRole();submitPending();loadIndex(true)}
+  try{const j=await api('ping',{},c);prefs.code=c;prefs.role=j.role;prefs.welder=null;savePrefs();$('sCode').value='';showRole();await loadMine();submitPending();loadIndex(true)}
   catch(e){$('sRole').textContent=e.message}
   $('sCodeOk').disabled=false};
 
@@ -690,21 +690,25 @@ async function submitOne(rep){
   finally{inflight.delete(rep.id);setStatus('');await loadMine()}
 }
 function setStatus(t){$('mst').textContent=t||pendText()}
-async function submitPending(){if(!prefs.code||!SERVER||!navigator.onLine)return;for(const r of mine.filter(r=>r.status!=='sent'))await submitOne(r)}
+// 지금 로그인한 사람의 일보만: 용접사로 로그인하면 그 용접사 코드의 일보, 아니면 용접사 코드 없이 쓴 일보
+const owns=r=>{const W=prefs.welder;return W?r.welderCode===W.code:!r.welderCode};
+const myReps=()=>mine.filter(owns);
+async function submitPending(){if(!prefs.code||!SERVER||!navigator.onLine)return;for(const r of myReps().filter(r=>r.status!=='sent'))await submitOne(r)}
 addEventListener('online',()=>submitPending());
 
 // ---------- 내 일보 ----------
-const pendText=()=>{const n=mine.filter(r=>r.status!=='sent').length;return n?`제출 대기 ${n}건`:'모든 일보를 제출했습니다'};
+const pendText=()=>{const n=myReps().filter(r=>r.status!=='sent').length;return n?`제출 대기 ${n}건`:'모든 일보를 제출했습니다'};
 async function loadMine(){mine=(await dbAll('reports')).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
-  const n=mine.filter(r=>r.status!=='sent').length;$('pend').textContent=n||'';$('retry').disabled=!n;if(!inflight.size)$('mst').textContent=pendText();renderMine()}
+  const n=myReps().filter(r=>r.status!=='sent').length;$('pend').textContent=n||'';$('retry').disabled=!n;if(!inflight.size)$('mst').textContent=pendText();renderMine()}
 function renderMine(){let html='',day='';
-  for(const r of mine){if(r.date!==day){day=r.date;html+=`<div class="day">${esc(day)}</div>`}
+  const W=prefs.welder;$('mineWho').textContent=W?`용접사 ${W.name||''} (${W.code})가 제출한 일보만 보입니다.`:'';
+  for(const r of myReps()){if(r.date!==day){day=r.date;html+=`<div class="day">${esc(day)}</div>`}
     const st=r.status==='sent'?`<span class="ok">제출 완료</span>`:inflight.has(r.id)?'<span class="wait2">보내는 중…</span>':`<span class="wait2">제출 대기</span>${r.error?' · '+esc(r.error):''}`;
     html+=`<div class="it" data-id="${esc(r.id)}"><div class="tx"><div class="t1">${esc([r.company,r.welder].filter(Boolean).join(' · ')||'(이름 없음)')}</div>
       <div class="t2">작업 ${r.rows.length}행 · 사진 ${r.photos.length}장 · ${st}</div></div><button data-a="open">고치기</button><button data-a="del">삭제</button></div>`}
   $('items').innerHTML=html||'<div class="empty">아직 작성한 일보가 없습니다.</div>'}
 $('retry').onclick=async()=>{$('retry').disabled=true;await submitPending()};
-$('items').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const r=mine.find(x=>x.id===b.closest('.it').dataset.id);if(!r)return;
+$('items').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const r=myReps().find(x=>x.id===b.closest('.it').dataset.id);if(!r)return;
   if(b.dataset.a==='open'){
     if(!editingId&&(F.photos.length||F.rows.some(rowFilled))&&!await ask('작성 중인 내용이 있습니다. 이 일보를 열면 작성 중인 내용은 지워집니다. 계속할까요?'))return;
     for(const p of F.photos)if(p.id&&!savedPhotoIds.has(p.id))dbDel('photos',p.id).catch(()=>{});
