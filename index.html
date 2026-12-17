@@ -521,14 +521,13 @@ function nextCoupon(prefix,ps){let best=null;
   return best?prefix+best.sep+String(best.n+1).padStart(best.w,'0'):prefix+'-001'}
 let lastC=null;
 function tailHTML(r,i){const c=r.c||[],W=prefs.welder,ro=W&&(W.ps||W.hd)?' readonly':'';
-  const pg=progOf(r.size),nb=F.photos.filter(p=>p.row&&p.row===r.id).length,anyC=c.some(v=>String(v||'').trim());
+  const pg=progOf(r.size),anyC=c.some(v=>String(v||'').trim());
   const th=tubeHeat(r),sz=normSize(r.size),tm=(r.mats||[]).find(m=>/tube/i.test(m.nm||'')||/^TB\b/.test(m.t||''));
   const hs=[...new Set([...(r.mats||[]).map(m=>m.h),...F.rows.filter(x=>x!==r&&normSize(x.size)===sz).flatMap(x=>(x.mats||[]).map(m=>m.h)),...(tm?heatsOf(tm).slice(0,6).map(x=>String(x[0])):[])].filter(Boolean))].slice(0,10);
   return `<div class="g2" style="margin-top:8px"><div><label>용접기 파워소스${ro?' (용접사 고정)':''}</label><input data-f="ps" value="${esc(r.ps)}" autocomplete="off"${W&&W.ps?' readonly':''}></div><div><label>헤더 넘버${ro?' (용접사 고정)':''}</label><input data-f="hd" value="${esc(r.hd)}" autocomplete="off"${W&&W.hd?' readonly':''}></div></div>
   <div class="pgi">오비탈 프로그램 <b>${pg?esc(pg.prog||'-'):'미등록'}</b> · Filler <b>${pg?esc(pg.fil||'-'):'미등록'}</b><span class="hl"> — 배관 크기 ${esc(r.size||'-')} 기준 자동${pg?'':' (사무실에서 크기별로 등록하면 자동으로 들어갑니다)'}</span></div>
   <div class="coupt">Weld Log 비고</div>
   <div class="chips">${RM.map(([v,l])=>`<button type="button" class="chip${(r.rm||'')===v?' sel':''}" data-rm="${v}">${l}</button>`).join('')}</div>
-  <div class="btns" style="margin-top:8px"><label style="margin:0"><input type="file" accept="image/*" capture="environment" class="vh" data-bs><span class="fbtn">📷 보어스코프 사진 ${nb?`추가 (${nb}장 있음)`:'촬영'}</span></label></div>
   <div class="coupt">쿠폰 번호 / Blind 쿠폰 번호</div>
   <div class="coup"><span></span><span class="h">MP(S15)</span><span class="h">EP(S17,S18)</span>
   ${CK.map((k,j)=>`<span>${k}</span><input data-c="${j*2}" value="${esc(c[j*2])}" aria-label="${k} MP" autocomplete="off" autocapitalize="characters"><input data-c="${j*2+1}" value="${esc(c[j*2+1])}" aria-label="${k} EP" autocomplete="off" autocapitalize="characters">`).join('')}
@@ -923,8 +922,7 @@ async function exportLog(kind){
     for(const x of list){const g=kind==='W'?x.dwg:x.ps;
       if(!cur||cur.head!==g){cur={head:g,docNo:(kind==='W'?($('wlPre').value):($('clPre').value))+g,rows:[],bsn:0};groups.push(cur)}
       const ws=await wSig(x),vc=await vCells(x);
-      if(kind==='W'){let bsNo='';if(x.bs){const a=[];for(let k=0;k<x.bs;k++)a.push(x.dwg+'-B'+String(++cur.bsn).padStart(2,'0'));bsNo=a.join(', ')}
-        cur.rows.push([x.seam,x.ps,x.hd,x.fil,x.prog,x.date,x.code,ws,...vc,bsNo,x.rm])}
+      if(kind==='W')cur.rows.push([x.seam,x.ps,x.hd,x.fil,x.prog,x.date,x.code,ws,...vc,'',x.rm])
       else cur.rows.push([x.seam,x.size,x.heat,x.hd,x.prog,x.date,x.code,ws,...vc,x.shift])}
     const logo=await imgOf('logo',LOGO);
     $('ost').textContent='Word 파일 만드는 중…';
