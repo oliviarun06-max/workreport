@@ -60,7 +60,7 @@ section h2{margin:0 0 12px;font-size:19px;font-weight:900}
   <div class="logo"><img src="logo.png" alt="YUNSUNG F&amp;C"></div>
   <h1>작업일보</h1>
   <div class="pj" id="pj"></div>
-  <nav><a href="#write" id="tWrite">작성</a><a href="#mine" id="tMine">내 일보<b id="pend"></b></a><a href="#office" id="tOffice" hidden>사무실</a><a href="#set" id="tSet">설정</a></nav>
+  <nav><a href="#write" id="tWrite">작성</a><a href="#mine" id="tMine">내 일보<b id="pend"></b></a><a href="#coupon" id="tCoupon">쿠폰</a><a href="#office" id="tOffice" hidden>사무실</a><a href="#set" id="tSet">설정</a></nav>
 </div></header>
 
 <main>
@@ -182,6 +182,33 @@ dialog .btns{justify-content:flex-end}
 dialog.sigd{max-width:640px}
 #sigCv{display:block;width:100%;aspect-ratio:900/330;background:#fff;border:2px dashed #9a948b;border-radius:10px;touch-action:none;cursor:crosshair}
 </style>
+<div id="vCoupon" hidden>
+  <section><h2>쿠폰 등록 (Weld Coupon Log)</h2>
+    <p class="note" id="cNeed" hidden>용접사 코드로 로그인해야 쿠폰을 등록할 수 있습니다. <a href="#set">설정 탭</a>에서 로그인하세요.</p>
+    <div id="cForm">
+      <p id="cWho" style="margin:0 0 12px;font-weight:700"></p>
+      <div class="g2"><div><label for="cPs">용접기 파워소스 (Machine Serial No.)</label><input id="cPs" autocomplete="off" autocapitalize="characters" placeholder="예: A01"></div>
+        <div><label for="cHd">헤드 번호 (Head Serial No.)</label><input id="cHd" autocomplete="off" autocapitalize="characters"></div></div>
+      <div class="cno"><span>Weld Coupon No. (자동 발급)</span><b id="cNo">—</b><small id="cNoSt">파워소스를 넣으면 다음 번호가 나옵니다</small></div>
+      <div class="g2"><div><label for="cSize">SIZE</label><input id="cSize" autocomplete="off" placeholder='예: 1.5"'></div>
+        <div><label for="cDate">DATE (쿠폰 만든 날짜)</label><input type="date" id="cDate"></div></div>
+      <div class="chips" id="cSizes" style="margin-top:8px"></div>
+      <div class="g2" style="margin-top:10px"><div><label for="cProg">ORBITAL PROGRAM No.</label><input id="cProg" autocomplete="off" placeholder="SIZE를 넣으면 자동"></div>
+        <div><label for="cHeat">Material Heat No. (선택)</label><input id="cHeat" autocomplete="off" autocapitalize="characters" placeholder="없으면 비워 두세요"></div></div>
+      <div class="btns" style="margin-top:14px"><button class="pri" id="cAdd" style="flex:1">쿠폰 번호 발급 · 등록</button></div>
+      <div id="cDone" hidden></div>
+    </div>
+  </section>
+  <section><h2>내가 등록한 쿠폰</h2><div id="cList"><p class="sm">불러오는 중…</p></div></section>
+</div>
+<style>
+.cno{margin:12px 0;padding:14px 16px;border-radius:12px;background:light-dark(#eef1f6,#1b2230);display:flex;flex-direction:column;gap:2px}
+.cno span{font-size:13px;color:var(--mut);font-weight:700}.cno b{font-size:30px;font-weight:900;letter-spacing:.5px}.cno small{font-size:12px;color:var(--mut)}
+#cDone{margin-top:12px;padding:14px 16px;border-radius:12px;background:light-dark(#e6f3e8,#14281a);color:var(--ok);font-weight:700}
+#cDone b{display:block;font-size:30px;color:var(--ink);margin:4px 0}
+.cit{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.cit .tx{flex:1}.cit b{font-size:18px}.cit small{display:block;color:var(--mut);font-size:13px}
+</style>
+
 <div id="vMine" hidden>
   <p class="sm" style="margin:0 0 4px"><b id="mineWho"></b> "제출 완료"가 된 일보는 사무실에서 바로 받아볼 수 있습니다.</p>
   <div id="items"></div>
@@ -221,7 +248,7 @@ select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);bor
 <div id="vOffice" hidden>
   <section id="oW"><h2>용접사 관리</h2>
     <p class="sm" style="margin:0 0 8px">용접사마다 코드·PIN·용접기 파워소스·헤더넘버를 정해 두세요. 용접사가 앱 설정 탭에서 코드와 PIN으로 로그인하면 이름·업체·용접기 정보가 자동으로 들어가고, 일보에 용접사 코드가 기록됩니다. <b>서명 받기</b>를 눌러 용접사에게 서명을 받아 두면 Weld Log · Weld Coupon Log의 용접사 Signature 칸에 자동으로 들어갑니다.</p>
-    <div class="scroll"><table class="wt"><thead><tr><th>용접사 코드</th><th>이름</th><th>업체</th><th>용접기 파워소스</th><th>헤더 넘버</th><th>PIN</th><th>서명</th><th>사용</th><th></th></tr></thead><tbody id="wTb"><tr><td colspan="9" class="empty">불러오는 중…</td></tr></tbody></table></div>
+    <div class="scroll"><table class="wt"><thead><tr><th>용접사 코드</th><th>이름</th><th>자격인정일</th><th>용접 타입</th><th>WPS NO.</th><th>업체</th><th>용접기 파워소스</th><th>헤더 넘버</th><th>PIN</th><th>서명</th><th>사용</th><th></th></tr></thead><tbody id="wTb"><tr><td colspan="12" class="empty">불러오는 중…</td></tr></tbody></table></div>
     <div class="btns"><button id="wAddRow">+ 용접사 추가</button><button class="pri" id="wSave">용접사 목록 저장</button><span class="sm" id="wSaveSt"></span></div>
   </section>
   <section id="oDb"><h2>도면·자재 DB</h2>
@@ -271,11 +298,11 @@ select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);bor
     <div><label for="oQ">검색 (업체·작업자·도면)</label><input id="oQ" placeholder="예: 대성, P2AH-P-3101"></div>
     <button id="oLoad">불러오기</button>
   </div>
-<style>.wt th{white-space:nowrap}.wsg{white-space:nowrap}.wsg img{height:28px;max-width:90px;background:#fff;border-radius:4px;vertical-align:middle;margin-right:4px}.wt td{padding:4px}.wt input{padding:6px 8px;font-size:14px;min-width:90px}.wt input[type=checkbox]{min-width:0}.wt td button{min-height:34px}</style>
+<style>.wt th{white-space:nowrap}.wck label{display:flex;gap:6px;align-items:center;white-space:nowrap;font-size:13px;min-height:26px;margin:0;color:var(--ink);font-weight:500}.wck input{width:18px;height:18px;min-height:0}.wsg{white-space:nowrap}.wsg img{height:28px;max-width:90px;background:#fff;border-radius:4px;vertical-align:middle;margin-right:4px}.wt td{padding:4px}.wt input{padding:6px 8px;font-size:14px;min-width:90px}.wt input[type=checkbox]{min-width:0}.wt td button{min-height:34px}</style>
   <div class="sum"><div><b id="sN">0</b><span>건</span></div><div><b id="sW">0</b><span>작업 행</span></div><div><b id="sP">0</b><span>사진</span></div></div>
   <div class="scroll"><table class="stack"><thead><tr><th><input type="checkbox" id="oAll" aria-label="전체 선택"></th><th>날짜</th><th>업체</th><th>용접사</th><th>배관사 / 조공</th><th>작업 행</th><th>사진</th><th>받은 시각</th><th></th></tr></thead><tbody id="oTb"></tbody></table></div>
   <section id="oVt" style="margin-top:14px"><h2>육안검사 (Visual Inspection)</h2>
-    <p class="sm" style="margin:0 0 10px">위 목록에서 <b>체크한 일보</b>(체크가 없으면 불러온 일보 전체)의 용접·쿠폰입니다. Y/N을 누르면 바로 저장되고, Weld Log·Coupon Log의 검사 날짜·서명·합격 칸에 들어갑니다.</p>
+    <p class="sm" style="margin:0 0 10px">용접은 위 목록에서 <b>체크한 일보</b>(체크가 없으면 불러온 일보 전체), 쿠폰은 <b>기간 안에 쿠폰 탭에서 등록된 쿠폰</b>입니다. Y/N을 누르면 바로 저장되고, Weld Log·Coupon Log의 검사 날짜·서명·합격 칸에 들어갑니다.</p>
     <div class="g"><div><label for="vtBy">검사자</label><select id="vtBy" style="width:100%"></select></div><div><label for="vtDate">검사일</label><input type="date" id="vtDate"></div><div><label for="vtShow">보기</label><select id="vtShow" style="width:100%"><option value="todo">미검사만</option><option value="all">전체</option></select></div></div>
     <div class="btns"><button id="vtAllY">보이는 미검사 모두 합격 (Y)</button><span class="sm" id="vtSt"></span></div>
     <div id="vtList"></div>
@@ -521,20 +548,14 @@ function nextCoupon(prefix,ps){let best=null;
   return best?prefix+best.sep+String(best.n+1).padStart(best.w,'0'):prefix+'-001'}
 let lastC=null;
 function tailHTML(r,i){const c=r.c||[],W=prefs.welder,ro=W&&(W.ps||W.hd)?' readonly':'';
-  const pg=progOf(r.size),anyC=c.some(v=>String(v||'').trim());
+  const pg=progOf(r.size);
   const th=tubeHeat(r),sz=normSize(r.size),tm=(r.mats||[]).find(m=>/tube/i.test(m.nm||'')||/^TB\b/.test(m.t||''));
   const hs=[...new Set([...(r.mats||[]).map(m=>m.h),...F.rows.filter(x=>x!==r&&normSize(x.size)===sz).flatMap(x=>(x.mats||[]).map(m=>m.h)),...(tm?heatsOf(tm).slice(0,6).map(x=>String(x[0])):[])].filter(Boolean))].slice(0,10);
   return `<div class="g2" style="margin-top:8px"><div><label>용접기 파워소스${ro?' (용접사 고정)':''}</label><input data-f="ps" value="${esc(r.ps)}" autocomplete="off"${W&&W.ps?' readonly':''}></div><div><label>헤더 넘버${ro?' (용접사 고정)':''}</label><input data-f="hd" value="${esc(r.hd)}" autocomplete="off"${W&&W.hd?' readonly':''}></div></div>
   <div class="pgi">오비탈 프로그램 <b>${pg?esc(pg.prog||'-'):'미등록'}</b> · Filler <b>${pg?esc(pg.fil||'-'):'미등록'}</b><span class="hl"> — 배관 크기 ${esc(r.size||'-')} 기준 자동${pg?'':' (사무실에서 크기별로 등록하면 자동으로 들어갑니다)'}</span></div>
   <div class="coupt">Weld Log 비고</div>
   <div class="chips">${RM.map(([v,l])=>`<button type="button" class="chip${(r.rm||'')===v?' sel':''}" data-rm="${v}">${l}</button>`).join('')}</div>
-  <div class="coupt">쿠폰 번호 / Blind 쿠폰 번호</div>
-  <div class="coup"><span></span><span class="h">MP(S15)</span><span class="h">EP(S17,S18)</span>
-  ${CK.map((k,j)=>`<span>${k}</span><input data-c="${j*2}" value="${esc(c[j*2])}" aria-label="${k} MP" autocomplete="off" autocapitalize="characters"><input data-c="${j*2+1}" value="${esc(c[j*2+1])}" aria-label="${k} EP" autocomplete="off" autocapitalize="characters">`).join('')}
-  </div>
-  <div class="chips" style="margin-top:6px"><span class="hl" style="align-self:center">고른 칸에 넣기:</span><button type="button" class="chip" data-cn="F">${esc(nextCoupon('F',r.ps))}</button><button type="button" class="chip" data-cn="BC">${esc(nextCoupon('BC',r.ps))}</button></div>
-  <div class="chb"${anyC?'':' hidden'}><div class="coupt">쿠폰 튜브 Heat No.</div><div class="chips">${hs.map(h=>`<button type="button" class="chip${(r.ch||th)===h?' sel':''}" data-ch="${esc(h)}">${(r.ch||th)===h?'✓ ':''}${esc(h)}</button>`).join('')}</div>
-  <input data-f="ch" value="${esc(r.ch)}" placeholder="${th?'자동: '+esc(th)+' (다르면 직접 입력)':'Heat 번호 입력'}" autocomplete="off" autocapitalize="characters" style="margin-top:6px"></div>`}
+`}
 function rowHTML(r,i){
   if(r.src==='db')return dbRowHTML(r,i);
   return `<div class="card" data-i="${i}"><div class="top"><b>${i+1}행 (직접 입력)</b><span><button data-a="up" ${i?'':'disabled'} aria-label="위로">↑</button> <button data-a="del">삭제</button></span></div>
@@ -733,13 +754,13 @@ function renderOffice(){const L=oFiltered();
     :`<tr><td colspan="9" class="empty">${office.length?'검색 조건에 맞는 일보가 없습니다':'이 기간에 제출된 일보가 없습니다'}</td></tr>`;
   $('oAll').checked=L.length>0&&L.every(r=>osel.has(r.id));
   $('oXl').disabled=!osel.size;$('oXl').textContent=osel.size?`엑셀 다운로드 (${osel.size}건)`:'엑셀 다운로드';
-  $('oWl').disabled=$('oCl').disabled=!osel.size;
+  $('oWl').disabled=!osel.size;
   renderVt();
 }
 async function loadOffice(){
   $('oLoad').disabled=true;$('ost').textContent='불러오는 중…';
   try{const j=await api('list',{from:$('oFrom').value,to:$('oTo').value});office=j.reports||[];
-    for(const id of [...osel])if(!office.some(r=>r.id===id))osel.delete(id);$('ost').textContent=`${office.length}건을 불러왔습니다. 받을 일보를 체크하세요`}
+    for(const id of [...osel])if(!office.some(r=>r.id===id))osel.delete(id);$('ost').textContent=`${office.length}건을 불러왔습니다. 받을 일보를 체크하세요`;await loadCoupons()}
   catch(e){$('ost').textContent='불러오지 못했습니다: '+e.message}
   $('oLoad').disabled=false;renderOffice();
 }
@@ -807,13 +828,17 @@ $('pGo').onclick=async()=>{
 
 // ---------- 용접사 관리 ----------
 let welders=[];
+const W_TYPES=['Manual','Automatic','Manual(Filler)'],W_WPS=['WPS-GT-P8P8-001','WPS-GT-P8P8-002','WPS-GT-P(8.8)-001'];
 const randPin=()=>String(Math.floor(1000+Math.random()*9000));
 function renderWelders(){const W=welders;
-  $('wTb').innerHTML=W.length?W.map((w,i)=>`<tr data-i="${i}"><td><input data-w="code" value="${esc(w.code)}" placeholder="예: 3040"></td><td><input data-w="name" value="${esc(w.name)}"></td><td><input data-w="company" value="${esc(w.company)}"></td><td><input data-w="ps" value="${esc(w.ps)}"></td><td><input data-w="hd" value="${esc(w.hd)}"></td><td><input data-w="pin" value="${esc(w.pin)}" inputmode="numeric" style="min-width:70px"></td><td class="wsg">${(()=>{const g=SIGS['sig:W:'+String(w.code||'').trim()];return (g&&g.png?`<img src="${esc(g.png)}" alt="서명">`:'')+`<button data-a="wsig">${g&&g.png?'다시 받기':'서명 받기'}</button>`})()}</td><td style="text-align:center"><input type="checkbox" data-w="active" ${w.active!==false?'checked':''} aria-label="사용"></td><td><button data-a="wdel">삭제</button></td></tr>`).join('')
-    :'<tr><td colspan="9" class="empty">등록된 용접사가 없습니다. "+ 용접사 추가"를 누르세요.</td></tr>'}
-async function loadWeldersUI(){try{const j=await api('getWelders');welders=j.rows||[];renderWelders()}catch(e){$('wTb').innerHTML=`<tr><td colspan="9" class="empty">불러오지 못했습니다: ${esc(e.message)}</td></tr>`}}
-$('wTb').addEventListener('input',e=>{const k=e.target.dataset.w;if(!k)return;const w=welders[+e.target.closest('tr').dataset.i];w[k]=k==='active'?e.target.checked:e.target.value;$('wSaveSt').textContent='저장하지 않은 변경이 있습니다'});
-$('wTb').addEventListener('change',e=>{if(e.target.dataset.w==='active'){welders[+e.target.closest('tr').dataset.i].active=e.target.checked;$('wSaveSt').textContent='저장하지 않은 변경이 있습니다'}});
+  $('wTb').innerHTML=W.length?W.map((w,i)=>`<tr data-i="${i}"><td><input data-w="code" value="${esc(w.code)}" placeholder="예: 3040"></td><td><input data-w="name" value="${esc(w.name)}"></td><td><input type="date" data-w="qualDate" value="${esc(w.qualDate||'')}" style="min-width:130px"></td><td class="wck">${W_TYPES.map(t=>`<label><input type="checkbox" data-wl="types" data-v="${esc(t)}"${(w.types||[]).includes(t)?' checked':''}>${esc(t)}</label>`).join('')}</td><td class="wck">${W_WPS.map(t=>`<label><input type="checkbox" data-wl="wps" data-v="${esc(t)}"${(w.wps||[]).includes(t)?' checked':''}>${esc(t)}</label>`).join('')}</td><td><input data-w="company" value="${esc(w.company)}"></td><td><input data-w="ps" value="${esc(w.ps)}"></td><td><input data-w="hd" value="${esc(w.hd)}"></td><td><input data-w="pin" value="${esc(w.pin)}" inputmode="numeric" style="min-width:70px"></td><td class="wsg">${(()=>{const g=SIGS['sig:W:'+String(w.code||'').trim()];return (g&&g.png?`<img src="${esc(g.png)}" alt="서명">`:'')+`<button data-a="wsig">${g&&g.png?'다시 받기':'서명 받기'}</button>`})()}</td><td style="text-align:center"><input type="checkbox" data-w="active" ${w.active!==false?'checked':''} aria-label="사용"></td><td><button data-a="wdel">삭제</button></td></tr>`).join('')
+    :'<tr><td colspan="12" class="empty">등록된 용접사가 없습니다. "+ 용접사 추가"를 누르세요.</td></tr>'}
+async function loadWeldersUI(){try{const j=await api('getWelders');welders=j.rows||[];renderWelders()}catch(e){$('wTb').innerHTML=`<tr><td colspan="12" class="empty">불러오지 못했습니다: ${esc(e.message)}</td></tr>`}}
+$('wTb').addEventListener('input',e=>{const k=e.target.dataset.w;if(!k||e.target.type==='checkbox')return;const w=welders[+e.target.closest('tr').dataset.i];w[k]=k==='active'?e.target.checked:e.target.value;$('wSaveSt').textContent='저장하지 않은 변경이 있습니다'});
+$('wTb').addEventListener('change',e=>{
+  if(e.target.dataset.wl){const w=welders[+e.target.closest('tr').dataset.i],k=e.target.dataset.wl,v=e.target.dataset.v;const a=new Set(w[k]||[]);e.target.checked?a.add(v):a.delete(v);w[k]=(k==='types'?W_TYPES:W_WPS).filter(x=>a.has(x));$('wSaveSt').textContent='저장하지 않은 변경이 있습니다';return}
+  if(e.target.dataset.w==='qualDate'){welders[+e.target.closest('tr').dataset.i].qualDate=e.target.value;$('wSaveSt').textContent='저장하지 않은 변경이 있습니다'}
+  if(e.target.dataset.w==='active'){welders[+e.target.closest('tr').dataset.i].active=e.target.checked;$('wSaveSt').textContent='저장하지 않은 변경이 있습니다'}});
 $('wTb').addEventListener('click',async e=>{
   if(e.target.closest('[data-a=wsig]')){const w=welders[+e.target.closest('tr').dataset.i],code=String(w.code||'').trim();
     if(!code){$('wSaveSt').textContent='용접사 코드를 먼저 넣으세요';return}
@@ -824,7 +849,7 @@ $('wTb').addEventListener('click',async e=>{
   if(!e.target.closest('[data-a=wdel]'))return;const i=+e.target.closest('tr').dataset.i,w=welders[i];
   if(!await ask(`${w.name||w.code||'이'} 용접사를 목록에서 뺄까요? "용접사 목록 저장"을 눌러야 반영됩니다. 이미 제출된 일보는 그대로 남습니다.`))return;
   welders.splice(i,1);renderWelders();$('wSaveSt').textContent='저장하지 않은 변경이 있습니다'});
-$('wAddRow').onclick=()=>{welders.push({code:'',name:'',company:'',ps:'',hd:'',pin:randPin(),active:true});renderWelders();const r=$('wTb').lastElementChild.querySelector('input');if(r)r.focus()};
+$('wAddRow').onclick=()=>{welders.push({code:'',name:'',qualDate:'',types:[],wps:[],company:'',ps:'',hd:'',pin:randPin(),active:true});renderWelders();const r=$('wTb').lastElementChild.querySelector('input');if(r)r.focus()};
 $('wSave').onclick=async()=>{$('wSave').disabled=true;$('wSaveSt').textContent='저장 중…';
   try{const j=await api('setWelders',{rows:welders});$('wSaveSt').textContent=`${j.n}명 저장했습니다. 용접사에게 코드와 PIN을 알려주세요.`;await loadWeldersUI()}
   catch(e){$('wSaveSt').textContent='저장하지 못했습니다: '+e.message}
@@ -846,25 +871,65 @@ $('oTw').onclick=async()=>{
   catch(e){$('ost').textContent='만들지 못했습니다: '+(e&&e.message||e)}
   $('oTw').disabled=false};
 
+// ---------- 쿠폰관리 (용접사 본인 로그인 → 파워소스별 순차 번호) ----------
+let cNoT=null,cProgManual=false,myCoupons=[];
+function showCoupon(){const W=prefs.welder;$('cNeed').hidden=!!W;$('cForm').hidden=!W;
+  if(!W){$('cList').innerHTML='<p class="sm">로그인하면 내가 등록한 쿠폰이 보입니다.</p>';return}
+  $('cWho').textContent=`Welder ID ${W.code} · ${W.name||''}`;
+  if(!$('cPs').value)$('cPs').value=prefs.cPs||W.ps||'';if(!$('cHd').value)$('cHd').value=prefs.cHd||W.hd||'';
+  if(!$('cDate').value)$('cDate').value=today();if(!$('cSize').value&&prefs.cSize){$('cSize').value=prefs.cSize;autoProg()}
+  const sizes=[...new Set((DBI&&DBI.prog||[]).map(r=>r[0]).filter(Boolean))];
+  $('cSizes').innerHTML=sizes.map(z=>`<button type="button" class="chip${normSize(z)===normSize($('cSize').value)?' sel':''}" data-z="${esc(z)}">${esc(z)}</button>`).join('');
+  refreshNo();loadMyCoupons()}
+function autoProg(){if(cProgManual)return;const pg=progOf($('cSize').value);$('cProg').value=pg?pg.prog:''}
+function refreshNo(){clearTimeout(cNoT);const ps=$('cPs').value.trim();
+  if(!ps){$('cNo').textContent='—';$('cNoSt').textContent='파워소스를 넣으면 다음 번호가 나옵니다';return}
+  $('cNoSt').textContent='번호 확인 중…';
+  cNoT=setTimeout(async()=>{try{const j=await api('nextCoupon',{ps});if($('cPs').value.trim()!==ps)return;$('cNo').textContent=j.no;$('cNoSt').textContent='등록하면 이 번호로 발급됩니다 (파워소스마다 순서대로)'}
+    catch(e){$('cNo').textContent='—';$('cNoSt').textContent=navigator.onLine?e.message:'인터넷에 연결되어야 번호를 발급할 수 있습니다'}},350)}
+$('cPs').addEventListener('input',()=>{const v=$('cPs').value.toUpperCase();if(v!==$('cPs').value)$('cPs').value=v;refreshNo()});
+$('cSize').addEventListener('input',()=>{autoProg();for(const b of $('cSizes').children)b.classList.toggle('sel',normSize(b.dataset.z)===normSize($('cSize').value))});
+$('cProg').addEventListener('input',()=>{cProgManual=!!$('cProg').value.trim()});
+$('cSizes').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;$('cSize').value=b.dataset.z;cProgManual=false;$('cSize').dispatchEvent(new Event('input'))});
+$('cAdd').onclick=async()=>{const c={ps:$('cPs').value.trim(),hd:$('cHd').value.trim(),size:$('cSize').value.trim(),date:$('cDate').value,prog:$('cProg').value.trim(),heat:$('cHeat').value.trim()};
+  if(!c.ps){$('cPs').focus();$('cNoSt').textContent='용접기 파워소스를 입력하세요';return}
+  if(!c.size){$('cSize').focus();return}
+  if(!c.date)c.date=today();
+  $('cAdd').disabled=true;$('cDone').hidden=true;$('cDone').style.color='';
+  try{const j=await api('addCoupon',{c});prefs.cPs=c.ps;prefs.cHd=c.hd;prefs.cSize=c.size;savePrefs();
+    $('cDone').hidden=false;$('cDone').innerHTML=`등록했습니다. 튜브 표면에 이 번호를 마킹하세요.<b>${esc(j.row.no)}</b><span style="font-weight:500;color:var(--mut)">${esc(j.row.date)} · ${esc(j.row.size)} · Program ${esc(j.row.prog||'-')} · Head ${esc(j.row.hd||'-')}</span>`;
+    $('cHeat').value='';refreshNo();loadMyCoupons()}
+  catch(e){$('cDone').hidden=false;$('cDone').style.color='var(--acc)';$('cDone').textContent='등록하지 못했습니다: '+(navigator.onLine?e.message:'인터넷 연결을 확인하세요')}
+  $('cAdd').disabled=false};
+async function loadMyCoupons(){try{const j=await api('myCoupons');myCoupons=j.rows||[];
+  $('cList').innerHTML=myCoupons.length?myCoupons.map(c=>`<div class="cit" data-id="${esc(c.id)}"><div class="tx"><b>${esc(c.no)}</b><small>${esc(c.date)} · SIZE ${esc(c.size)} · Program ${esc(c.prog||'-')} · Head ${esc(c.hd||'-')}${c.heat?' · Heat '+esc(c.heat):''}</small></div><button data-a="cdel">삭제</button></div>`).join(''):'<p class="sm">아직 등록한 쿠폰이 없습니다.</p>'}
+  catch(e){$('cList').innerHTML=`<p class="sm">불러오지 못했습니다: ${esc(navigator.onLine?e.message:'인터넷 연결 없음')}</p>`}}
+$('cList').addEventListener('click',async e=>{const b=e.target.closest('[data-a=cdel]');if(!b)return;const c=myCoupons.find(x=>x.id===b.closest('.cit').dataset.id);if(!c)return;
+  if(!await ask(`쿠폰 ${c.no}을(를) 지울까요? 사무실 Coupon Log에서도 빠집니다.`))return;
+  try{await api('delCoupon',{id:c.id});loadMyCoupons();refreshNo()}catch(err){alert(err.message)}});
+
 // ---------- Weld Log · Weld Coupon Log ----------
 let VT={},INSP=[],SIGS={},vtLoaded=false;
 const natCmp=(a,b)=>String(a).localeCompare(String(b),'en',{numeric:true});
 const wKey=(dwg,seam)=>'W|'+dwg+'|'+seam,cKey=(ps,seam)=>'C|'+ps+'|'+seam;
 // 일보들에서 용접(도면별)·쿠폰(용접기별) 목록을 만듦
-function logEntries(L){const welds=[],coupons=[],seenC=new Set();
+let COUP=[];
+async function loadCoupons(){try{const j=await api('listCoupons',{from:$('oFrom').value,to:$('oTo').value});COUP=j.rows||[]}catch(e){COUP=[]}}
+// 쿠폰관리 탭에서 등록한 쿠폰 (기간 안) → Coupon Log 행
+function couponEntries(){return COUP.map(c=>({date:c.date,code:c.code,welder:c.name,ps:c.ps,hd:c.hd,size:c.size,prog:c.prog||(progOf(c.size)||{}).prog||'',heat:c.heat,seam:c.no,seq:c.seq,id:c.id,shift:'',key:cKey(c.ps,c.no)}))
+  .sort((a,b)=>natCmp(a.ps,b.ps)||a.seq-b.seq)}
+function logEntries(L){const welds=[];
   for(const rep of L)for(const r of rep.rows||[]){
     const dwg=String(r.iso||r.dwg||'').trim(),pg=progOf(r.size)||{};
     const base={date:rep.date,code:rep.welderCode||'',welder:rep.welder||'',ps:r.ps||'',hd:r.hd||'',size:r.size||'',prog:r.prog||pg.prog||'',fil:r.fil||pg.fil||''};
     const bs=(rep.photos||[]).filter(p=>p.row&&p.row===r.id).length;
     if(dwg)for(const seam of splitNo(r.weld))welds.push({...base,dwg,seam,rm:r.rm||'',bs,key:wKey(dwg,seam)});
-    (r.c||[]).forEach((v,j)=>{for(const seam of splitNo(v)){const k=cKey(base.ps,seam);if(seenC.has(k))continue;seenC.add(k);
-      coupons.push({...base,seam,heat:r.ch||tubeHeat(r),shift:CK[j>>1]+' '+(j%2?'EP':'MP'),key:k})}})}
+  }
   welds.sort((a,b)=>natCmp(a.dwg,b.dwg)||a.date.localeCompare(b.date)||natCmp(a.seam,b.seam));
-  coupons.sort((a,b)=>natCmp(a.ps,b.ps)||a.date.localeCompare(b.date)||natCmp(a.seam,b.seam));
-  return {welds,coupons}}
+  return {welds,coupons:couponEntries()}}
 const vtScope=()=>{const L=osel.size?office.filter(r=>osel.has(r.id)):oFiltered();return L.slice().sort((a,b)=>a.date.localeCompare(b.date))};
 async function loadLogData(){
-  const [v,i,g]=await Promise.all([api('getVt'),api('getInspectors'),api('getSigs')]);
+  const [v,i,g]=await Promise.all([api('getVt'),api('getInspectors'),api('getSigs'),loadCoupons()]);
   VT=v.vt||{};INSP=i.rows||[];SIGS=g.sigs||{};vtLoaded=true;renderInsp();renderVt();if(welders.length)renderWelders()}
 function renderInsp(){
   $('inspList').innerHTML=INSP.length?INSP.map((n,k)=>{const sg=SIGS['sig:I:'+n];return `<div class="insp" data-k="${k}"><b>${esc(n)}</b>${sg&&sg.png?`<img src="${esc(sg.png)}" alt="${esc(n)} 서명">`:'<span class="sm" style="color:var(--acc)">서명 없음</span>'}<span style="flex:1"></span><button data-a="isig">서명 ${sg&&sg.png?'다시 등록':'등록'}</button><button data-a="idel">빼기</button></div>`}).join(''):'<p class="sm" style="margin:0">등록된 검사자가 없습니다. 이름을 넣고 추가하세요.</p>';
@@ -884,7 +949,7 @@ function renderVt(){if(!vtLoaded){$('vtList').innerHTML='<p class="sm">불러오
   const item=(x,label,sub)=>{const v=VT[x.key];return `<div class="vti" data-k="${esc(x.key)}"><div class="tx"><b>${esc(label)}</b>${esc(sub)}<small>${v?`${v.ok==='Y'?'합격':'불합격'} · ${esc(v.d)} · ${esc(v.by)}`:'미검사'}</small></div><button class="${v&&v.ok==='Y'?'y':''}" data-v="Y">Y</button><button class="${v&&v.ok==='N'?'n':''}" data-v="N">N</button>${v?'<button data-v="">취소</button>':''}</div>`};
   const grp=(list,keyOf,title,lab,sub)=>{let h='',cur=null;for(const x of list){if(todo&&VT[x.key])continue;const g=keyOf(x);if(g!==cur){cur=g;h+=`<div class="vtg">${esc(title(x))}</div>`}h+=item(x,lab(x),sub(x))}return h};
   const html=grp(welds,x=>x.dwg,x=>'용접 · 도면 '+x.dwg,x=>x.seam,x=>`${x.date.slice(5)} · ${x.welder}${x.code?' ('+x.code+')':''}${x.rm?' · '+x.rm:''}`)
-    +grp(coupons,x=>x.ps,x=>'쿠폰 · 용접기 '+(x.ps||'(번호 없음)'),x=>x.seam,x=>`${x.date.slice(5)} · ${x.welder}${x.code?' ('+x.code+')':''} · ${x.size} · ${x.shift}`);
+    +grp(coupons,x=>x.ps,x=>'쿠폰 · 용접기 '+(x.ps||'(번호 없음)'),x=>x.seam,x=>`${x.date.slice(5)} · ${x.welder}${x.code?' ('+x.code+')':''} · ${x.size}${x.hd?' · Head '+x.hd:''}`);
   $('vtList').innerHTML=html||`<p class="sm">${welds.length+coupons.length?'모든 항목을 검사했습니다 ("보기: 전체"로 바꾸면 결과를 볼 수 있습니다)':'용접번호나 쿠폰 번호가 있는 일보가 없습니다'}</p>`;
   $('vtSt').textContent=`용접 ${welds.length}건 · 쿠폰 ${coupons.length}건 · 미검사 ${[...welds,...coupons].filter(x=>!VT[x.key]).length}건`}
 async function setVtRows(rows){const old=rows.map(r=>[r.key,VT[r.key]]);
@@ -920,14 +985,14 @@ async function imgOf(key,url){if(!url)return null;if(imgCache.has(key+url.length
   const v=im.naturalWidth?{key,bytes:u,w:im.naturalWidth,h:im.naturalHeight}:null;imgCache.set(key+url.length,v);return v}
 async function exportLog(kind){
   const L=office.filter(r=>osel.has(r.id)).sort((a,b)=>a.date.localeCompare(b.date));
-  if(!L.length){$('ost').textContent='받을 일보를 체크하세요';return}
+  if(kind==='W'&&!L.length){$('ost').textContent='받을 일보를 체크하세요';return}
   const btn=$(kind==='W'?'oWl':'oCl');btn.disabled=true;
   try{$('ost').textContent='양식 준비 중…';
     if(!window.fflate)await loadScript('fflate.min.js');if(!window.buildWeldLogDocx)await loadScript('docx.js');
     const tpl=new Uint8Array(await fetch(kind==='W'?'weldlog_form.docx':'coupon_form.docx').then(r=>{if(!r.ok)throw new Error('양식 파일을 불러오지 못했습니다');return r.arrayBuffer()}));
     await loadLogData();await loadLogo();
     const {welds,coupons}=logEntries(L);const list=kind==='W'?welds:coupons;
-    if(!list.length)throw new Error(kind==='W'?'용접번호가 있는 작업 행이 없습니다':'쿠폰 번호가 입력된 작업 행이 없습니다');
+    if(!list.length)throw new Error(kind==='W'?'용접번호가 있는 작업 행이 없습니다':'기간 안에 쿠폰 탭에서 등록된 쿠폰이 없습니다');
     const asImg=im=>im?{img:im}:null;
     const wSig=async x=>asImg(await imgOf('W'+x.code,(SIGS['sig:W:'+x.code]||{}).png))||x.welder;
     const vCells=async x=>{const v=VT[x.key];if(!v)return['','',''];return[v.d,asImg(await imgOf('I'+v.by,(SIGS['sig:I:'+v.by]||{}).png))||v.by,v.ok]};
@@ -936,11 +1001,11 @@ async function exportLog(kind){
       if(!cur||cur.head!==g){cur={head:g,docNo:(kind==='W'?($('wlPre').value):($('clPre').value))+g,rows:[],bsn:0};groups.push(cur)}
       const ws=await wSig(x),vc=await vCells(x);
       if(kind==='W')cur.rows.push([x.seam,x.ps,x.hd,x.fil,x.prog,x.date,x.code,ws,...vc,'',x.rm])
-      else cur.rows.push([x.seam,x.size,x.heat,x.hd,x.prog,x.date,x.code,ws,...vc,x.shift])}
+      else cur.rows.push([x.seam,x.size,x.heat,x.hd,x.prog,x.date,x.code,ws,...vc,''])}
     const logo=await imgOf('logo',LOGO);
     $('ost').textContent='Word 파일 만드는 중…';
     const r=(kind==='W'?buildWeldLogDocx:buildCouponLogDocx)(fflate,tpl,groups,{logo});
-    const d1=L[0].date,d2=L[L.length-1].date,name=((kind==='W'?'Weld_Log_':'Weld_Coupon_Log_')+(d1===d2?d1:d1+'~'+d2)+'.docx');
+    const d1=kind==='W'?L[0].date:$('oFrom').value,d2=kind==='W'?L[L.length-1].date:$('oTo').value,name=((kind==='W'?'Weld_Log_':'Weld_Coupon_Log_')+(d1===d2?d1:d1+'~'+d2)+'.docx');
     const u=URL.createObjectURL(new Blob([r.bytes],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
     const noSig=[...new Set(list.filter(x=>!(SIGS['sig:W:'+x.code]||{}).png).map(x=>x.welder||x.code))].filter(Boolean);
     $('ost').textContent=`${name} 다운로드 (${kind==='W'?'도면':'용접기'} ${groups.length}개 · ${list.length}행 · ${r.pages}쪽)`+(noSig.length?` · 서명 미등록: ${noSig.slice(0,3).join(', ')}${noSig.length>3?' 외':''} (이름으로 들어감)`:'');
@@ -1013,10 +1078,10 @@ $('clean').onclick=async()=>{const cut=new Date(Date.now()-30*864e5).toISOString
   await loadMine();showUsage()};
 
 // ---------- 화면 전환 ----------
-const VIEWS={write:'vWrite',mine:'vMine',office:'vOffice',set:'vSet'},TABS={write:'tWrite',mine:'tMine',office:'tOffice',set:'tSet'};
+const VIEWS={write:'vWrite',mine:'vMine',coupon:'vCoupon',office:'vOffice',set:'vSet'},TABS={write:'tWrite',mine:'tMine',coupon:'tCoupon',office:'tOffice',set:'tSet'};
 function route(){let h=(location.hash||'#write').slice(1);if(!VIEWS[h]||(h==='office'&&prefs.role!=='office'))h='write';
   for(const k in VIEWS){$(VIEWS[k]).hidden=k!==h;$(TABS[k]).toggleAttribute('aria-current',k===h)}
-  if(h==='mine')renderMine();if(h==='set')showUsage();if(h==='office'){if(!office.length)loadOffice();loadUsage();showDbInfo().then(showProg);loadWeldersUI();loadLogData().catch(e=>{$('vtList').innerHTML=`<p class="note">${esc(e.message)}</p>`;$('inspList').textContent=e.message});loadLogo()}}
+  if(h==='mine')renderMine();if(h==='set')showUsage();if(h==='coupon')showCoupon();if(h==='office'){if(!office.length)loadOffice();loadUsage();showDbInfo().then(showProg);loadWeldersUI();loadLogData().catch(e=>{$('vtList').innerHTML=`<p class="note">${esc(e.message)}</p>`;$('inspList').textContent=e.message});loadLogo()}}
 addEventListener('hashchange',route);
 
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
