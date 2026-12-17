@@ -147,7 +147,7 @@ section h2{margin:0 0 12px;font-size:19px;font-weight:900}
       <p class="sm" id="dbNote" style="margin:6px 0 0"></p>
     </div>
     <div id="rows"></div>
-    <div class="btns"><button id="addRow">+ 행 추가</button><button id="dupRow">+ 같은 도면 행 추가</button></div>
+    <div class="btns"><button id="addRow">+ 행 추가 (직접 입력)</button><button id="dupRow">+ 같은 도면 행 추가</button></div>
   </section>
   <section><h2>현장 사진</h2>
     <div class="ph" id="photos"></div>
@@ -495,7 +495,7 @@ $('isoPanel').addEventListener('change',async e=>{
   if(e.target.checked){addWeldRow(w);return}
   const i=F.rows.findIndex(r=>r.iso===curIso&&r.weld===w);
   if(i>=0){const r=F.rows[i];if((r.ps||r.hd||(r.c||[]).some(Boolean)||(r.mats||[]).length)&&!await ask(`${w} 용접에 입력한 자재·쿠폰 정보가 있습니다. 작업 내역에서 뺄까요?`)){e.target.checked=true;return}
-    F.rows.splice(i,1);if(!F.rows.length)F.rows=[emptyRow()]}
+    F.rows.splice(i,1)}
   openMore=null;renderRows();renderIsoPanel();saveDraft();
 });
 async function warmRows(){const isos=[...new Set(F.rows.filter(r=>r.src==='db').map(r=>r.iso))];let ch=false;
@@ -503,7 +503,7 @@ async function warmRows(){const isos=[...new Set(F.rows.filter(r=>r.src==='db').
   if(ch)renderRows()}
 
 // ---------- 작성 ----------
-const blank=()=>({date:today(),company:prefs.welder&&prefs.welder.company||prefs.company,piper:prefs.piper,welder:prefs.welder&&prefs.welder.name||prefs.welderName||'',helper:prefs.helper,rows:[emptyRow()],photos:[],remark:'',coupon:''});
+const blank=()=>({date:today(),company:prefs.welder&&prefs.welder.company||prefs.company,piper:prefs.piper,welder:prefs.welder&&prefs.welder.name||prefs.welderName||'',helper:prefs.helper,rows:[],photos:[],remark:'',coupon:''});
 let F=blank(),editingId=null,savedPhotoIds=new Set(),pendingDel=[],busyPh=0,mine=[];
 const urls=new Map();
 async function photoURL(id){if(urls.has(id))return urls.get(id);const p=await dbGet('photos',id);const u=p?URL.createObjectURL(p.blob):'';urls.set(id,u);return u}
@@ -567,7 +567,9 @@ function dbRowHTML(r,i){const d=isoData[r.iso],B=(d&&d.bom)||[],M=r.mats||[];
   ${orphans.map(m=>`<div class="bi on"><div class="bx" style="padding:6px 0"><b>${esc(m.nm||m.t)}</b> <span class="bm">${esc(m.size)} · ${esc(m.id)}</span></div>${matHTML(r,i,m,M.indexOf(m))}</div>`).join('')}
   <div style="margin-top:10px"><label>배관 크기 (도면 라인 사이즈 자동 입력)</label><input data-f="size" value="${esc(r.size)}" autocomplete="off"></div>
   ${tailHTML(r,i)}</div>`}
-const renderRows=()=>{for(const r of F.rows)if(!r.id)r.id=rid();$('rows').innerHTML=F.rows.map(rowHTML).join('')};
+const renderRows=()=>{for(const r of F.rows)if(!r.id)r.id=rid();
+  $('rows').innerHTML=F.rows.length?F.rows.map(rowHTML).join(''):'<p class="sm" style="margin:6px 0 0">위에서 도면(ISO)을 찾아 용접번호를 체크하세요. 목록에 없는 작업은 아래 <b>+ 행 추가</b>로 직접 입력합니다.</p>';
+  $('dupRow').hidden=!F.rows.some(r=>r.src!=='db')};
 async function renderPhotos(){
   const html=await Promise.all(F.photos.map(async(p,i)=>p.busy?`<figure><div class="wait">사진 처리 중…</div></figure>`:
     `<figure data-i="${i}"><img src="${esc(await photoURL(p.id))}" alt="현장 사진 ${i+1}">${p.row?'<span class="bsb">보어스코프</span>':''}<button class="x" data-a="rm">삭제</button><input data-cap value="${esc(p.cap)}" placeholder="사진 설명 (예: W-01 용접부)" aria-label="사진 ${i+1} 설명"></figure>`));
@@ -577,7 +579,7 @@ const FIELDS=['date','company','piper','welder','helper','remark','coupon'];
 const fid=k=>'f'+k[0].toUpperCase()+k.slice(1);
 function fillForm(){
   FIELDS.forEach(k=>{$(fid(k)).value=F[k]||''});
-  if(!F.rows.length)F.rows=[emptyRow()];
+  F.rows=(F.rows||[]).filter(r=>r.src==='db'||rowFilled(r));
   renderRows();renderPhotos();warmRows();
   const e=$('editing');e.hidden=!editingId;
   if(editingId)e.textContent=`${F.date} ${F.welder||F.company||''} 일보를 고치는 중입니다. 제출하면 사무실에 있는 내용도 바뀝니다.`;
@@ -609,11 +611,11 @@ $('rows').addEventListener('click',async e=>{const b=e.target.closest('button');
   if(mat&&b.dataset.h!=null){const m=r.mats[+mat.dataset.k];m.h=m.h===b.dataset.h?'':b.dataset.h;openMore=null;moreQ='';renderRows();saveDraft();return}
   if(mat&&b.dataset.a==='more'){const key=i+':'+mat.dataset.k;if(openMore===key){openMore=null}else{openMore=key;moreQ=''}
     renderRows();const q=$('rows').querySelector('[data-hq]');if(q)q.focus();return}
-  if(b.dataset.a==='del'){openMore=null;F.rows.splice(i,1);if(!F.rows.length)F.rows=[emptyRow()];if(curIso)renderIsoPanel()}
+  if(b.dataset.a==='del'){openMore=null;F.rows.splice(i,1);if(curIso)renderIsoPanel()}
   if(b.dataset.a==='up'&&i>0)[F.rows[i-1],F.rows[i]]=[F.rows[i],F.rows[i-1]];
   renderRows();saveDraft()});
-$('addRow').onclick=()=>{F.rows.push(emptyRow());renderRows();saveDraft();$('rows').lastElementChild.querySelector('input').focus()};
-$('dupRow').onclick=()=>{const l=F.rows[F.rows.length-1]||emptyRow();F.rows.push({...emptyRow(),dwg:l.dwg,rev:l.rev,size:l.size,ps:l.ps,hd:l.hd});renderRows();saveDraft();$('rows').lastElementChild.querySelector('[data-f=weld]').focus()};
+$('addRow').onclick=()=>{F.rows.push(emptyRow());renderRows();saveDraft();const c=$('rows').lastElementChild;c.scrollIntoView({block:'center'});c.querySelector('input').focus()};
+$('dupRow').onclick=()=>{const l=[...F.rows].reverse().find(r=>r.src!=='db')||emptyRow();F.rows.push({...emptyRow(),dwg:l.dwg,rev:l.rev,size:l.size,ps:l.ps,hd:l.hd});renderRows();saveDraft();$('rows').lastElementChild.querySelector('[data-f=weld]').focus()};
 $('photos').addEventListener('input',e=>{if(e.target.dataset.cap==null)return;F.photos[+e.target.closest('figure').dataset.i].cap=e.target.value;saveDraft()});
 $('photos').addEventListener('click',async e=>{if(!e.target.closest('button[data-a=rm]'))return;const i=+e.target.closest('figure').dataset.i;
   if(!await ask('이 사진을 삭제할까요?'))return;
@@ -706,7 +708,7 @@ $('items').addEventListener('click',async e=>{const b=e.target.closest('button')
   if(b.dataset.a==='open'){
     if(!editingId&&(F.photos.length||F.rows.some(rowFilled))&&!await ask('작성 중인 내용이 있습니다. 이 일보를 열면 작성 중인 내용은 지워집니다. 계속할까요?'))return;
     for(const p of F.photos)if(p.id&&!savedPhotoIds.has(p.id))dbDel('photos',p.id).catch(()=>{});
-    F=JSON.parse(JSON.stringify({date:r.date,company:r.company,piper:r.piper,welder:r.welder,helper:r.helper,rows:r.rows.length?r.rows:[emptyRow()],photos:r.photos,remark:r.remark,coupon:r.coupon}));
+    F=JSON.parse(JSON.stringify({date:r.date,company:r.company,piper:r.piper,welder:r.welder,helper:r.helper,rows:r.rows||[],photos:r.photos,remark:r.remark,coupon:r.coupon}));
     editingId=r.id;savedPhotoIds=new Set(r.photos.map(p=>p.id));pendingDel=[];saveDraft();location.hash='write';fillForm();msg('');scrollTo(0,0);
   }
   if(b.dataset.a==='del'){
