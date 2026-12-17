@@ -220,8 +220,8 @@ select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);bor
 </style>
 <div id="vOffice" hidden>
   <section id="oW"><h2>용접사 관리</h2>
-    <p class="sm" style="margin:0 0 8px">용접사마다 코드·PIN·용접기 파워소스·헤더넘버를 정해 두세요. 용접사가 앱 설정 탭에서 코드와 PIN으로 로그인하면 이름·업체·용접기 정보가 자동으로 들어가고, 일보에 용접사 코드가 기록됩니다.</p>
-    <div class="scroll"><table class="wt"><thead><tr><th>용접사 코드</th><th>이름</th><th>업체</th><th>용접기 파워소스</th><th>헤더 넘버</th><th>PIN</th><th>사용</th><th></th></tr></thead><tbody id="wTb"><tr><td colspan="8" class="empty">불러오는 중…</td></tr></tbody></table></div>
+    <p class="sm" style="margin:0 0 8px">용접사마다 코드·PIN·용접기 파워소스·헤더넘버를 정해 두세요. 용접사가 앱 설정 탭에서 코드와 PIN으로 로그인하면 이름·업체·용접기 정보가 자동으로 들어가고, 일보에 용접사 코드가 기록됩니다. <b>서명 받기</b>를 눌러 용접사에게 서명을 받아 두면 Weld Log · Weld Coupon Log의 용접사 Signature 칸에 자동으로 들어갑니다.</p>
+    <div class="scroll"><table class="wt"><thead><tr><th>용접사 코드</th><th>이름</th><th>업체</th><th>용접기 파워소스</th><th>헤더 넘버</th><th>PIN</th><th>서명</th><th>사용</th><th></th></tr></thead><tbody id="wTb"><tr><td colspan="9" class="empty">불러오는 중…</td></tr></tbody></table></div>
     <div class="btns"><button id="wAddRow">+ 용접사 추가</button><button class="pri" id="wSave">용접사 목록 저장</button><span class="sm" id="wSaveSt"></span></div>
   </section>
   <section id="oDb"><h2>도면·자재 DB</h2>
@@ -271,7 +271,7 @@ select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);bor
     <div><label for="oQ">검색 (업체·작업자·도면)</label><input id="oQ" placeholder="예: 대성, P2AH-P-3101"></div>
     <button id="oLoad">불러오기</button>
   </div>
-<style>.wt th{white-space:nowrap}.wt td{padding:4px}.wt input{padding:6px 8px;font-size:14px;min-width:90px}.wt input[type=checkbox]{min-width:0}.wt td button{min-height:34px}</style>
+<style>.wt th{white-space:nowrap}.wsg{white-space:nowrap}.wsg img{height:28px;max-width:90px;background:#fff;border-radius:4px;vertical-align:middle;margin-right:4px}.wt td{padding:4px}.wt input{padding:6px 8px;font-size:14px;min-width:90px}.wt input[type=checkbox]{min-width:0}.wt td button{min-height:34px}</style>
   <div class="sum"><div><b id="sN">0</b><span>건</span></div><div><b id="sW">0</b><span>작업 행</span></div><div><b id="sP">0</b><span>사진</span></div></div>
   <div class="scroll"><table class="stack"><thead><tr><th><input type="checkbox" id="oAll" aria-label="전체 선택"></th><th>날짜</th><th>업체</th><th>용접사</th><th>배관사 / 조공</th><th>작업 행</th><th>사진</th><th>받은 시각</th><th></th></tr></thead><tbody id="oTb"></tbody></table></div>
   <section id="oVt" style="margin-top:14px"><h2>육안검사 (Visual Inspection)</h2>
@@ -805,12 +805,19 @@ $('pGo').onclick=async()=>{
 let welders=[];
 const randPin=()=>String(Math.floor(1000+Math.random()*9000));
 function renderWelders(){const W=welders;
-  $('wTb').innerHTML=W.length?W.map((w,i)=>`<tr data-i="${i}"><td><input data-w="code" value="${esc(w.code)}" placeholder="예: 3040"></td><td><input data-w="name" value="${esc(w.name)}"></td><td><input data-w="company" value="${esc(w.company)}"></td><td><input data-w="ps" value="${esc(w.ps)}"></td><td><input data-w="hd" value="${esc(w.hd)}"></td><td><input data-w="pin" value="${esc(w.pin)}" inputmode="numeric" style="min-width:70px"></td><td style="text-align:center"><input type="checkbox" data-w="active" ${w.active!==false?'checked':''} aria-label="사용"></td><td><button data-a="wdel">삭제</button></td></tr>`).join('')
-    :'<tr><td colspan="8" class="empty">등록된 용접사가 없습니다. "+ 용접사 추가"를 누르세요.</td></tr>'}
-async function loadWeldersUI(){try{const j=await api('getWelders');welders=j.rows||[];renderWelders()}catch(e){$('wTb').innerHTML=`<tr><td colspan="8" class="empty">불러오지 못했습니다: ${esc(e.message)}</td></tr>`}}
+  $('wTb').innerHTML=W.length?W.map((w,i)=>`<tr data-i="${i}"><td><input data-w="code" value="${esc(w.code)}" placeholder="예: 3040"></td><td><input data-w="name" value="${esc(w.name)}"></td><td><input data-w="company" value="${esc(w.company)}"></td><td><input data-w="ps" value="${esc(w.ps)}"></td><td><input data-w="hd" value="${esc(w.hd)}"></td><td><input data-w="pin" value="${esc(w.pin)}" inputmode="numeric" style="min-width:70px"></td><td class="wsg">${(()=>{const g=SIGS['sig:W:'+String(w.code||'').trim()];return (g&&g.png?`<img src="${esc(g.png)}" alt="서명">`:'')+`<button data-a="wsig">${g&&g.png?'다시 받기':'서명 받기'}</button>`})()}</td><td style="text-align:center"><input type="checkbox" data-w="active" ${w.active!==false?'checked':''} aria-label="사용"></td><td><button data-a="wdel">삭제</button></td></tr>`).join('')
+    :'<tr><td colspan="9" class="empty">등록된 용접사가 없습니다. "+ 용접사 추가"를 누르세요.</td></tr>'}
+async function loadWeldersUI(){try{const j=await api('getWelders');welders=j.rows||[];renderWelders()}catch(e){$('wTb').innerHTML=`<tr><td colspan="9" class="empty">불러오지 못했습니다: ${esc(e.message)}</td></tr>`}}
 $('wTb').addEventListener('input',e=>{const k=e.target.dataset.w;if(!k)return;const w=welders[+e.target.closest('tr').dataset.i];w[k]=k==='active'?e.target.checked:e.target.value;$('wSaveSt').textContent='저장하지 않은 변경이 있습니다'});
 $('wTb').addEventListener('change',e=>{if(e.target.dataset.w==='active'){welders[+e.target.closest('tr').dataset.i].active=e.target.checked;$('wSaveSt').textContent='저장하지 않은 변경이 있습니다'}});
-$('wTb').addEventListener('click',async e=>{if(!e.target.closest('[data-a=wdel]'))return;const i=+e.target.closest('tr').dataset.i,w=welders[i];
+$('wTb').addEventListener('click',async e=>{
+  if(e.target.closest('[data-a=wsig]')){const w=welders[+e.target.closest('tr').dataset.i],code=String(w.code||'').trim();
+    if(!code){$('wSaveSt').textContent='용접사 코드를 먼저 넣으세요';return}
+    const png=await sigPad(`${w.name||code} (${code}) 용접사 서명`);if(!png)return;
+    $('wSaveSt').textContent='서명 저장 중…';
+    try{await api('setSig',{wcode:code,sig:png});SIGS['sig:W:'+code]={png};renderWelders();$('wSaveSt').textContent=`${w.name||code} 서명을 저장했습니다. 이 용접사의 Weld Log · Coupon Log 서명 칸에 자동으로 들어갑니다.`}
+    catch(err){$('wSaveSt').textContent='서명을 저장하지 못했습니다: '+err.message}return}
+  if(!e.target.closest('[data-a=wdel]'))return;const i=+e.target.closest('tr').dataset.i,w=welders[i];
   if(!await ask(`${w.name||w.code||'이'} 용접사를 목록에서 뺄까요? "용접사 목록 저장"을 눌러야 반영됩니다. 이미 제출된 일보는 그대로 남습니다.`))return;
   welders.splice(i,1);renderWelders();$('wSaveSt').textContent='저장하지 않은 변경이 있습니다'});
 $('wAddRow').onclick=()=>{welders.push({code:'',name:'',company:'',ps:'',hd:'',pin:randPin(),active:true});renderWelders();const r=$('wTb').lastElementChild.querySelector('input');if(r)r.focus()};
@@ -854,7 +861,7 @@ function logEntries(L){const welds=[],coupons=[],seenC=new Set();
 const vtScope=()=>{const L=osel.size?office.filter(r=>osel.has(r.id)):oFiltered();return L.slice().sort((a,b)=>a.date.localeCompare(b.date))};
 async function loadLogData(){
   const [v,i,g]=await Promise.all([api('getVt'),api('getInspectors'),api('getSigs')]);
-  VT=v.vt||{};INSP=i.rows||[];SIGS=g.sigs||{};vtLoaded=true;renderInsp();renderVt()}
+  VT=v.vt||{};INSP=i.rows||[];SIGS=g.sigs||{};vtLoaded=true;renderInsp();renderVt();if(welders.length)renderWelders()}
 function renderInsp(){
   $('inspList').innerHTML=INSP.length?INSP.map((n,k)=>{const sg=SIGS['sig:I:'+n];return `<div class="insp" data-k="${k}"><b>${esc(n)}</b>${sg&&sg.png?`<img src="${esc(sg.png)}" alt="${esc(n)} 서명">`:'<span class="sm" style="color:var(--acc)">서명 없음</span>'}<span style="flex:1"></span><button data-a="isig">서명 ${sg&&sg.png?'다시 등록':'등록'}</button><button data-a="idel">빼기</button></div>`}).join(''):'<p class="sm" style="margin:0">등록된 검사자가 없습니다. 이름을 넣고 추가하세요.</p>';
   const cur=prefs.vtBy&&INSP.includes(prefs.vtBy)?prefs.vtBy:INSP[0]||'';
