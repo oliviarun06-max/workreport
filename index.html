@@ -26,6 +26,7 @@ button:disabled{opacity:.45;cursor:default}
 label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 [hidden]{display:none!important}
+body.welderApp .offOnly{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -324,20 +325,21 @@ select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);bor
     <p id="sigSt" style="margin:0 0 10px;font-weight:700"></p>
     <button class="pri" id="sigReg">서명 등록</button>
   </section>
-  <section><h2>접속 코드</h2>
+  <section class="offOnly"><h2>접속 코드</h2>
     <p class="sm" style="margin:0 0 10px">용접사 코드가 없는 현장 인원은 <b>현장 코드</b>, 사무실 담당자는 <b>사무실 코드</b>를 입력하세요. 한 번만 입력하면 됩니다.</p>
     <div class="btns" style="margin:0"><input id="sCode" inputmode="numeric" autocomplete="off" placeholder="코드 입력" style="flex:1 1 160px"><button class="pri" id="sCodeOk">확인</button></div>
     <p id="sRole" style="margin:10px 0 0;font-weight:700"></p>
   </section>
-  <section><h2>현장 정보</h2>
+  <section class="offOnly"><h2>현장 정보</h2>
     <label for="sProject">현장명 (양식 제목 아래 표시)</label><input id="sProject">
   </section>
-  <section><h2>휴대폰 저장 공간</h2>
+  <section class="offOnly"><h2>휴대폰 저장 공간</h2>
     <p id="usage" style="margin:0 0 10px"></p>
     <button id="clean">제출한 지 30일 지난 일보 정리</button>
     <p class="sm" style="margin:10px 0 0">제출한 일보는 사무실 서버에 저장되어 있으므로 휴대폰에서 지워도 됩니다.</p>
   </section>
-  <p class="sm">공사 작업일보 · 버전 4.0</p>
+  <p class="sm" id="appVer">공사 작업일보 · 버전 4.1</p>
+  <p class="sm offOnly">이 기기는 <b>사무실 · 검사자용</b>으로 열려 있습니다. 용접사 휴대폰은 주소 끝에 ?mode=office 없이 엽니다.</p>
 </div>
 </main>
 
@@ -379,7 +381,13 @@ let prefs={project:'롯데바이오로직스 Project PROVIDENCE K1',company:'',p
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('wr-prefs')||'{}'))}catch(e){}
 if(prefs.welder&&typeof prefs.welder!=='object'){prefs.welderName=prefs.welder;prefs.welder=null}if(!prefs.welder)prefs.welder=null;
 if(!prefs.device)prefs.device='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const savePrefs=()=>{try{localStorage.setItem('wr-prefs',JSON.stringify(prefs))}catch(e){}};savePrefs();
+const savePrefs=()=>{try{localStorage.setItem('wr-prefs',JSON.stringify(prefs))}catch(e){}};
+// 앱 구분: 용접사용(기본) / 사무실·검사자용(주소 끝 ?mode=office). 한 번 정하면 이 기기에 기억됨
+{const q=new URLSearchParams(location.search).get('mode');if(q==='office'||q==='welder')prefs.mode=q;
+ if(!prefs.mode)prefs.mode=prefs.role==='office'?'office':'welder';}
+const OFFICE_APP=prefs.mode==='office';
+document.body.classList.toggle('welderApp',!OFFICE_APP);
+savePrefs();
 const showPj=()=>{$('pj').textContent='['+prefs.project+']'+(prefs.welder?`  ·  용접사 ${prefs.welder.name||''} (${prefs.welder.code})`:'')};
 $('sProject').value=prefs.project;$('sProject').addEventListener('input',e=>{prefs.project=e.target.value;savePrefs();showPj()});
 
@@ -398,7 +406,7 @@ async function api(action,payload,code){
 }
 function showRole(){
   const W=prefs.welder;
-  $('tOffice').hidden=prefs.role!=='office';
+  $('tOffice').hidden=!(OFFICE_APP&&prefs.role==='office');
   $('wSt').textContent=W?`${W.name||''} (${W.code}) 로그인 중${W.company?' · '+W.company:''} · 파워소스 ${W.ps||'-'} · 헤더 ${W.hd||'-'}`:'';
   $('wLogout').hidden=!W;$('wLogin').textContent=W?'다시 로그인':'용접사로 로그인';
   $('pj').textContent='['+prefs.project+']'+(W?`  ·  용접사 ${W.name||''} (${W.code})`:'');
@@ -407,6 +415,7 @@ function showRole(){
   $('sRole').textContent=prefs.role==='office'?'사무실 담당자로 접속 중 (사무실 탭에서 일보를 받을 수 있습니다)':prefs.role==='field'?'현장 작성자로 접속 중':'';
   const g=$('gate');
   if(!SERVER){g.hidden=false;g.textContent='서버 주소가 아직 설정되지 않았습니다. 관리자에게 문의하세요. (작성·임시저장은 됩니다)'}
+  else if(!OFFICE_APP&&!W){g.hidden=false;g.textContent='처음 한 번 설정 탭에서 용접사 코드와 PIN으로 로그인해 주세요. 로그인하지 않아도 작성은 할 수 있고, 로그인하면 제출됩니다.'}
   else if(!prefs.role){g.hidden=false;g.textContent='처음 한 번 설정 탭에서 접속 코드를 입력해 주세요. 코드가 없어도 작성은 할 수 있고, 코드를 넣으면 제출됩니다.'}
   else g.hidden=true;
 }
@@ -1090,7 +1099,7 @@ $('clean').onclick=async()=>{const cut=new Date(Date.now()-30*864e5).toISOString
 
 // ---------- 화면 전환 ----------
 const VIEWS={write:'vWrite',mine:'vMine',coupon:'vCoupon',office:'vOffice',set:'vSet'},TABS={write:'tWrite',mine:'tMine',coupon:'tCoupon',office:'tOffice',set:'tSet'};
-function route(){let h=(location.hash||'#write').slice(1);if(!VIEWS[h]||(h==='office'&&prefs.role!=='office'))h='write';
+function route(){let h=(location.hash||'#write').slice(1);if(!VIEWS[h]||(h==='office'&&(prefs.role!=='office'||!OFFICE_APP)))h='write';
   for(const k in VIEWS){$(VIEWS[k]).hidden=k!==h;$(TABS[k]).toggleAttribute('aria-current',k===h)}
   if(h==='mine')renderMine();if(h==='set')showUsage();if(h==='coupon')showCoupon();if(h==='office'){if(!office.length)loadOffice();loadUsage();showDbInfo().then(showProg);loadWeldersUI();loadLogData().catch(e=>{$('vtList').innerHTML=`<p class="note">${esc(e.message)}</p>`;$('inspList').textContent=e.message});loadLogo()}}
 addEventListener('hashchange',route);
