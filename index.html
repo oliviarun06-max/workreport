@@ -236,6 +236,8 @@ td button{min-height:36px;padding:0 10px;font-size:14px}
 select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);min-height:44px}
 #pInfo{margin:10px 0 0;font-weight:700}
 .vtg{font-weight:800;margin:14px 0 6px;font-size:15px}
+.vtsig{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:13px;min-height:40px}.vtsig img{height:36px;max-width:160px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+.vtsig .no{color:var(--acc);font-weight:700}.vtsig button{min-height:34px;padding:0 10px;font-size:13px}
 @media(max-width:760px){#vOffice .bar div{flex-wrap:wrap}#vOffice .bar .st{flex-basis:100%}#vOffice .bar button{flex:1 1 40%;min-width:0!important;padding:0 8px;white-space:nowrap}}
 #vOffice main,#vOffice{padding-bottom:40px}
 .vti{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:var(--card)}
@@ -303,7 +305,7 @@ select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);bor
   <div class="scroll"><table class="stack"><thead><tr><th><input type="checkbox" id="oAll" aria-label="전체 선택"></th><th>날짜</th><th>업체</th><th>용접사</th><th>배관사 / 조공</th><th>작업 행</th><th>사진</th><th>받은 시각</th><th></th></tr></thead><tbody id="oTb"></tbody></table></div>
   <section id="oVt" style="margin-top:14px"><h2>육안검사 (Visual Inspection)</h2>
     <p class="sm" style="margin:0 0 10px">용접은 위 목록에서 <b>체크한 일보</b>(체크가 없으면 불러온 일보 전체), 쿠폰은 <b>기간 안에 쿠폰 탭에서 등록된 쿠폰</b>입니다. Y/N을 누르면 바로 저장되고, Weld Log·Coupon Log의 검사 날짜·서명·합격 칸에 들어갑니다.</p>
-    <div class="g"><div><label for="vtBy">검사자</label><select id="vtBy" style="width:100%"></select></div><div><label for="vtDate">검사일</label><input type="date" id="vtDate"></div><div><label for="vtShow">보기</label><select id="vtShow" style="width:100%"><option value="todo">미검사만</option><option value="all">전체</option></select></div></div>
+    <div class="g"><div><label for="vtBy">검사자</label><select id="vtBy" style="width:100%"></select><div id="vtSig" class="vtsig"></div></div><div><label for="vtDate">검사일</label><input type="date" id="vtDate"></div><div><label for="vtShow">보기</label><select id="vtShow" style="width:100%"><option value="todo">미검사만</option><option value="all">전체</option></select></div></div>
     <div class="btns"><button id="vtAllY">보이는 미검사 모두 합격 (Y)</button><span class="sm" id="vtSt"></span></div>
     <div id="vtList"></div>
   </section>
@@ -934,7 +936,14 @@ async function loadLogData(){
 function renderInsp(){
   $('inspList').innerHTML=INSP.length?INSP.map((n,k)=>{const sg=SIGS['sig:I:'+n];return `<div class="insp" data-k="${k}"><b>${esc(n)}</b>${sg&&sg.png?`<img src="${esc(sg.png)}" alt="${esc(n)} 서명">`:'<span class="sm" style="color:var(--acc)">서명 없음</span>'}<span style="flex:1"></span><button data-a="isig">서명 ${sg&&sg.png?'다시 등록':'등록'}</button><button data-a="idel">빼기</button></div>`}).join(''):'<p class="sm" style="margin:0">등록된 검사자가 없습니다. 이름을 넣고 추가하세요.</p>';
   const cur=prefs.vtBy&&INSP.includes(prefs.vtBy)?prefs.vtBy:INSP[0]||'';
-  $('vtBy').innerHTML=INSP.length?INSP.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join(''):'<option value="">(검사자를 먼저 추가하세요)</option>'}
+  $('vtBy').innerHTML=INSP.length?INSP.map(n=>`<option value="${esc(n)}"${n===cur?' selected':''}>${esc(n)}${(SIGS['sig:I:'+n]||{}).png?'':' (서명 없음)'}</option>`).join(''):'<option value="">(검사자를 먼저 추가하세요)</option>';
+  showVtSig()}
+const inspSig=n=>!!(n&&(SIGS['sig:I:'+n]||{}).png);
+// 고른 검사자의 서명 미리보기 — 서명이 없으면 Y/N을 막고 바로 등록할 수 있게
+function showVtSig(){const n=$('vtBy').value,el=$('vtSig');
+  if(!n){el.innerHTML='';return}
+  el.innerHTML=inspSig(n)?`<img src="${esc(SIGS['sig:I:'+n].png)}" alt="${esc(n)} 서명"><span class="sm">이 서명이 검사 서명 칸에 들어갑니다</span>`:`<span class="no">서명이 없어 검사를 입력할 수 없습니다</span><button type="button" id="vtSigReg">지금 서명 등록</button>`;
+  const b=$('vtSigReg');if(b)b.onclick=async()=>{try{if(await regInsp(n)){renderInsp();renderVt()}}catch(e){$('vtSt').textContent='서명을 저장하지 못했습니다: '+e.message}}}
 async function regInsp(name){const png=await sigPad(`${name} 서명 (육안검사자)`);if(!png)return false;await api('setSig',{kind:'I',name,sig:png});SIGS['sig:I:'+name]={png};return true}
 $('inspAdd').onclick=async()=>{const n=$('inspNew').value.trim();if(!n)return;if(INSP.includes(n)){$('inspNew').value='';return}
   try{if(!await regInsp(n))return;INSP.push(n);await api('setInspectors',{rows:INSP});$('inspNew').value='';prefs.vtBy=n;savePrefs();renderInsp()}catch(e){$('inspList').insertAdjacentHTML('beforeend',`<p class="note">${esc(e.message)}</p>`)}};
@@ -942,7 +951,7 @@ $('inspList').addEventListener('click',async e=>{const b=e.target.closest('butto
   try{if(b.dataset.a==='isig'){if(await regInsp(n))renderInsp()}
     if(b.dataset.a==='idel'&&await ask(`${n} 검사자를 목록에서 뺄까요? 이미 입력한 검사 결과는 그대로 남습니다.`)){INSP=INSP.filter(x=>x!==n);await api('setInspectors',{rows:INSP});renderInsp()}}
   catch(err){alert(err.message)}});
-$('vtBy').onchange=e=>{prefs.vtBy=e.target.value;savePrefs()};
+$('vtBy').onchange=e=>{prefs.vtBy=e.target.value;savePrefs();showVtSig()};
 $('vtShow').onchange=()=>renderVt();
 function renderVt(){if(!vtLoaded){$('vtList').innerHTML='<p class="sm">불러오는 중…</p>';return}
   const {welds,coupons}=logEntries(vtScope()),todo=$('vtShow').value==='todo';
@@ -956,7 +965,9 @@ async function setVtRows(rows){const old=rows.map(r=>[r.key,VT[r.key]]);
   for(const r of rows){if(r.v)VT[r.key]=r.v;else delete VT[r.key]}renderVt();
   try{for(let i=0;i<rows.length;i+=500)await api('setVt',{rows:rows.slice(i,i+500)})}
   catch(e){for(const [k,v] of old){if(v)VT[k]=v;else delete VT[k]}renderVt();$('vtSt').textContent='저장하지 못했습니다: '+e.message}}
-function vtVal(ok){const by=$('vtBy').value;if(!by){$('vtSt').textContent='검사자를 먼저 추가하세요 (위 "Weld Log · Weld Coupon Log 설정" ②)';return null}return {d:$('vtDate').value||today(),by,ok}}
+function vtVal(ok){const by=$('vtBy').value;if(!by){$('vtSt').textContent='검사자를 먼저 추가하세요 (위 "Weld Log · Weld Coupon Log 설정" ②)';return null}
+  if(!inspSig(by)){$('vtSt').textContent=`${by} 검사자의 서명이 없습니다. 검사자 아래 "지금 서명 등록"을 눌러 서명한 뒤 입력하세요.`;$('vtSig').scrollIntoView({block:'center'});return null}
+  return {d:$('vtDate').value||today(),by,ok}}
 $('vtList').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.vti').dataset.k;
   if(!b.dataset.v){setVtRows([{key:k,v:null}]);return}const v=vtVal(b.dataset.v);if(v)setVtRows([{key:k,v}])});
 $('vtAllY').onclick=async()=>{const v=vtVal('Y');if(!v)return;const {welds,coupons}=logEntries(vtScope());const t=[...welds,...coupons].filter(x=>!VT[x.key]);
