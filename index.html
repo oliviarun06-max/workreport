@@ -27,6 +27,7 @@ label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 [hidden]{display:none!important}
 body.welderApp .offOnly{display:none!important}
+body:not(.welderApp) .welderOnly{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -249,6 +250,7 @@ select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);bor
 .insp img{height:30px;background:#fff;border-radius:4px}.insp button{min-height:34px;padding:0 10px;font-size:13px}
 </style>
 <div id="vOffice" hidden>
+  <div class="btns" style="margin:0 0 12px"><button class="pri" id="goVt" style="flex:1">육안검사 바로 가기</button></div>
   <section id="oW"><h2>용접사 관리</h2>
     <p class="sm" style="margin:0 0 8px">용접사마다 코드·PIN·용접기 파워소스·헤더넘버를 정해 두세요. 용접사가 앱 설정 탭에서 코드와 PIN으로 로그인하면 이름·업체·용접기 정보가 자동으로 들어가고, 일보에 용접사 코드가 기록됩니다. <b>서명 받기</b>를 눌러 용접사에게 서명을 받아 두면 Weld Log · Weld Coupon Log의 용접사 Signature 칸에 자동으로 들어갑니다.</p>
     <div class="scroll"><table class="wt"><thead><tr><th>용접사 코드</th><th>이름</th><th>자격인정일</th><th>용접 타입</th><th>WPS NO.</th><th>업체</th><th>용접기 파워소스</th><th>헤더 넘버</th><th>PIN</th><th>서명</th><th>사용</th><th></th></tr></thead><tbody id="wTb"><tr><td colspan="12" class="empty">불러오는 중…</td></tr></tbody></table></div>
@@ -338,8 +340,13 @@ select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);bor
     <button id="clean">제출한 지 30일 지난 일보 정리</button>
     <p class="sm" style="margin:10px 0 0">제출한 일보는 사무실 서버에 저장되어 있으므로 휴대폰에서 지워도 됩니다.</p>
   </section>
-  <p class="sm" id="appVer">공사 작업일보 · 버전 4.1</p>
-  <p class="sm offOnly">이 기기는 <b>사무실 · 검사자용</b>으로 열려 있습니다. 용접사 휴대폰은 주소 끝에 ?mode=office 없이 엽니다.</p>
+  <section class="welderOnly" id="toOfficeSec"><h2>검사자 · 사무실 담당자 접속</h2>
+    <p class="sm" style="margin:0 0 10px">육안검사자나 사무실 담당자는 <b>사무실 코드</b>를 넣으면 이 휴대폰이 사무실 · 검사자용으로 바뀝니다. 용접사는 사용하지 않습니다.</p>
+    <div class="btns" style="margin:0"><input id="toOffCode" type="password" inputmode="numeric" autocomplete="off" placeholder="사무실 코드" style="flex:1 1 160px"><button id="toOffOk">사무실 · 검사자용으로 바꾸기</button></div>
+    <p id="toOffSt" style="margin:10px 0 0;font-weight:700"></p>
+  </section>
+  <p class="sm" id="appVer">공사 작업일보 · 버전 4.2</p>
+  <p class="sm offOnly">이 기기는 <b>사무실 · 검사자용</b>으로 열려 있습니다. <button id="toWelder" style="min-height:34px;padding:0 10px;font-size:13px;margin-left:6px">용접사용으로 되돌리기</button></p>
 </div>
 </main>
 
@@ -431,6 +438,16 @@ $('wLogin').onclick=async()=>{const c=$('wCode').value.trim(),p=$('wPin').value.
   $('wLogin').disabled=false};
 $('wLogout').onclick=async()=>{if(!await ask('용접사 로그아웃할까요? 제출 대기 중인 일보는 다시 로그인하면 제출됩니다.'))return;
   prefs.welder=null;prefs.code='';prefs.role='';savePrefs();showRole();showDbNote();loadMine()};
+// 용접사용 화면에서 검사자 · 사무실 담당자가 사무실 코드로 사무실용으로 바꾸기 (홈 화면 앱에서도 동작)
+$('toOffOk').onclick=async()=>{const c=$('toOffCode').value.trim();if(!c)return;$('toOffOk').disabled=true;$('toOffSt').style.color='';$('toOffSt').textContent='확인 중…';
+  try{const j=await api('ping',{},c);
+    if(j.role!=='office')throw new Error('사무실 코드가 아닙니다. 사무실 담당자에게 사무실 코드를 받으세요.');
+    prefs.code=c;prefs.role='office';prefs.welder=null;prefs.mode='office';savePrefs();
+    $('toOffSt').textContent='사무실 · 검사자용으로 바꿨습니다. 다시 여는 중…';setTimeout(()=>{location.hash='#office';location.reload()},600)}
+  catch(e){$('toOffSt').style.color='var(--acc)';$('toOffSt').textContent=e.message;$('toOffOk').disabled=false}};
+$('goVt').onclick=()=>$('oVt').scrollIntoView({behavior:'smooth',block:'start'});
+$('toWelder').onclick=async()=>{if(!await ask('이 기기를 용접사용으로 되돌릴까요? 사무실 코드 접속이 풀리고, 용접사 코드로 다시 로그인해야 합니다.'))return;
+  prefs.mode='welder';prefs.code='';prefs.role='';prefs.welder=null;savePrefs();location.hash='#set';location.reload()};
 $('sCodeOk').onclick=async()=>{const c=$('sCode').value.trim();if(!c)return;$('sCodeOk').disabled=true;$('sRole').textContent='확인 중…';
   try{const j=await api('ping',{},c);prefs.code=c;prefs.role=j.role;prefs.welder=null;savePrefs();$('sCode').value='';showRole();await loadMine();submitPending();loadIndex(true)}
   catch(e){$('sRole').textContent=e.message}
