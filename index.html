@@ -195,7 +195,7 @@ dialog.sigd{max-width:640px}
         <div><label for="cDate">DATE (쿠폰 만든 날짜)</label><input type="date" id="cDate"></div></div>
       <div class="chips" id="cSizes" style="margin-top:8px"></div>
       <div class="g2" style="margin-top:10px"><div><label for="cProg">ORBITAL PROGRAM No.</label><input id="cProg" autocomplete="off" placeholder="SIZE를 넣으면 자동"></div>
-        <div><label for="cHeat">Material Heat No. (선택)</label><input id="cHeat" autocomplete="off" autocapitalize="characters" placeholder="없으면 비워 두세요"></div></div>
+        <div><label for="cHeat">Material Heat No.</label><input id="cHeat" autocomplete="off" autocapitalize="characters" placeholder="Heat 번호 입력" required></div></div>
       <div class="btns" style="margin-top:14px"><button class="pri" id="cAdd" style="flex:1">쿠폰 번호 발급 · 등록</button></div>
       <div id="cDone" hidden></div>
     </div>
@@ -905,6 +905,7 @@ $('cSizes').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if
 $('cAdd').onclick=async()=>{const c={ps:$('cPs').value.trim(),hd:$('cHd').value.trim(),size:$('cSize').value.trim(),date:$('cDate').value,prog:$('cProg').value.trim(),heat:$('cHeat').value.trim()};
   if(!c.ps){$('cPs').focus();$('cNoSt').textContent='용접기 파워소스를 입력하세요';return}
   if(!c.size){$('cSize').focus();return}
+  if(!c.heat){$('cHeat').focus();$('cDone').hidden=false;$('cDone').style.color='var(--acc)';$('cDone').textContent='Material Heat No.를 입력하세요';return}
   if(!c.date)c.date=today();
   $('cAdd').disabled=true;$('cDone').hidden=true;$('cDone').style.color='';
   try{const j=await api('addCoupon',{c});prefs.cPs=c.ps;prefs.cHd=c.hd;prefs.cSize=c.size;savePrefs();
