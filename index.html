@@ -329,7 +329,7 @@ select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);bor
   </section>
   <section class="offOnly"><h2>접속 코드</h2>
     <p class="sm" style="margin:0 0 10px">용접사 코드가 없는 현장 인원은 <b>현장 코드</b>, 사무실 담당자는 <b>사무실 코드</b>를 입력하세요. 한 번만 입력하면 됩니다.</p>
-    <div class="btns" style="margin:0"><input id="sCode" inputmode="numeric" autocomplete="off" placeholder="코드 입력" style="flex:1 1 160px"><button class="pri" id="sCodeOk">확인</button></div>
+    <div class="btns" style="margin:0"><input id="sCode" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="코드 입력" style="flex:1 1 160px"><button class="pri" id="sCodeOk">확인</button></div>
     <p id="sRole" style="margin:10px 0 0;font-weight:700"></p>
   </section>
   <section class="offOnly"><h2>현장 정보</h2>
@@ -342,7 +342,7 @@ select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);bor
   </section>
   <section class="welderOnly" id="toOfficeSec"><h2>검사자 · 사무실 담당자 접속</h2>
     <p class="sm" style="margin:0 0 10px">육안검사자나 사무실 담당자는 <b>사무실 코드</b>를 넣으면 이 휴대폰이 사무실 · 검사자용으로 바뀝니다. 용접사는 사용하지 않습니다.</p>
-    <div class="btns" style="margin:0"><input id="toOffCode" type="password" inputmode="numeric" autocomplete="off" placeholder="사무실 코드" style="flex:1 1 160px"><button id="toOffOk">사무실 · 검사자용으로 바꾸기</button></div>
+    <div class="btns" style="margin:0"><input id="toOffCode" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="사무실 코드" style="flex:1 1 160px"><button id="toOffOk">사무실 · 검사자용으로 바꾸기</button></div>
     <p id="toOffSt" style="margin:10px 0 0;font-weight:700"></p>
   </section>
   <p class="sm" id="appVer">공사 작업일보 · 버전 4.2</p>
