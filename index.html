@@ -516,13 +516,18 @@ async function getIso(iso){
   if(isoData[iso])return isoData[iso];
   let c=null;try{c=await dbGet('kv','iso:'+iso)}catch(e){}
   const useInv=async d=>{for(const b of d.bom||[])if(b.ident&&!invCache[b.ident]){try{const x=await dbGet('kv','inv:'+b.ident);if(x)invCache[b.ident]=x.v}catch(e){}}};
-  if(c&&(!navigator.onLine||!DBI||c.ver===DBI.ver)){isoData[iso]=fixBom(c.d);await useInv(c.d);return c.d}
+  if(c&&(!navigator.onLine||!DBI||c.ver===DBI.ver)){isoData[iso]=fixBom(c.d);await useInv(c.d);matRefresh(c.d);return c.d}
   try{const j=await api('dbIso',{isos:[iso]});const d=j.isos&&j.isos[iso];if(!d)throw new Error('도면 DB에 없는 ISO입니다');
     await dbPut('kv',{k:'iso:'+iso,ver:j.ver,d});
     for(const id in j.inv||{}){invCache[id]=j.inv[id];dbPut('kv',{k:'inv:'+id,v:j.inv[id]}).catch(()=>{})}
-    isoData[iso]=fixBom(d);return d}
+    isoData[iso]=fixBom(d);await matRefresh(d);return d}
   catch(e){if(c){isoData[iso]=fixBom(c.d);await useInv(c.d);return c.d}throw e}
 }
+// BPE 자재관리 앱: 입고검사 합격 Heat만 선택 목록으로 (보류·불합격 Heat는 제외)
+async function matRefresh(d){if(!navigator.onLine||!prefs.code||!SERVER)return;const ids=[...new Set((d.bom||[]).map(b=>b.ident).filter(Boolean))];if(!ids.length)return;
+  try{const j=await api('matHeats',{idents:ids});if(!j||!j.linked)return;let ch=0;
+    for(const id in j.mat||{}){const v={...(invCache[id]||{}),h:j.mat[id].h||[],x:j.mat[id].x||[],mat:1};invCache[id]=v;ch=1;dbPut('kv',{k:'inv:'+id,v}).catch(()=>{})}
+    if(ch&&F&&F.rows&&F.rows.length)renderRows()}catch(e){}}
 async function openIso(iso){curIso=iso;$('isoPanel').innerHTML='<p class="sm">도면 불러오는 중…</p>';
   try{await getIso(iso);prefs.recent=[iso,...(prefs.recent||[]).filter(x=>x!==iso)].slice(0,6);savePrefs();renderRecent();renderIsoPanel()}
   catch(e){$('isoPanel').innerHTML=`<p class="note" style="margin:8px 0 0">${esc(e.message)}${navigator.onLine?'':' — 인터넷이 연결되면 불러올 수 있습니다 (한 번 연 도면은 인터넷 없이도 열립니다)'}</p>`}}
@@ -594,15 +599,17 @@ function rowHTML(r,i){
 // 도면 DB에서 고른 용접: BOM 자재를 체크하고 Heat를 고름
 let openMore=null,moreQ='';
 const heatsOf=m=>((invCache[m.id]&&invCache[m.id].h)||[]).filter(x=>x[0]&&!/^n\/?a$/i.test(String(x[0]).trim()));
-const chip=(m,h,q)=>`<button type="button" class="chip${h===m.h?' sel':''}" data-h="${esc(h)}">${h===m.h?'✓ ':''}${esc(h)}${q>0?`<i>재고 ${esc(q)}</i>`:''}</button>`;
+const chip=(m,h,q,u)=>`<button type="button" class="chip${h===m.h?' sel':''}" data-h="${esc(h)}">${h===m.h?'✓ ':''}${esc(h)}${u>0?`<i>현장 ${esc(u)}</i>`:''}${q>0?`<i>재고 ${esc(q)}</i>`:''}</button>`;
+const badHeat=(m,h)=>{const x=invCache[m.id]&&invCache[m.id].x;const f=x&&x.find(y=>String(y[0]).toUpperCase()===String(h).trim().toUpperCase());return f?f[1]:''};
 function moreList(m){const q=moreQ.trim().toUpperCase(),all=heatsOf(m);
   const L=(q?all.filter(x=>String(x[0]).toUpperCase().includes(q)):all).slice(0,60);
-  let h=L.map(x=>chip(m,String(x[0]),x[1])).join('');
+  let h=L.map(x=>chip(m,String(x[0]),x[1],x[2])).join('');
+  const bad=q&&badHeat(m,q);if(bad)return h+`<span class="hl">${esc(moreQ.trim())}: 자재관리 입고검사 ${esc(bad)} Heat라 사용할 수 없습니다</span>`;
   if(q&&!all.some(x=>String(x[0]).toUpperCase()===q))h+=`<button type="button" class="chip" data-h="${esc(moreQ.trim())}">직접 입력: ${esc(moreQ.trim())}</button>`;
-  return h||`<span class="hl">${all.length?'검색 결과가 없습니다':'재고 현황에 이 자재의 Heat가 없습니다. Heat 번호를 직접 입력하세요'}</span>`}
+  return h||`<span class="hl">${all.length?'검색 결과가 없습니다':(invCache[m.id]&&invCache[m.id].mat?'자재관리 앱에 입고검사 합격 Heat가 없습니다':'재고 현황에 이 자재의 Heat가 없습니다. Heat 번호를 직접 입력하세요')}</span>`}
 function matHTML(r,i,m,k){const key=i+':'+k,all=heatsOf(m),top=all.slice(0,8);
   const extra=m.h&&!top.some(x=>String(x[0])===m.h)?chip(m,m.h,0):'';
-  return `<div class="mat" data-k="${k}"><div class="chips">${extra}${top.map(x=>chip(m,String(x[0]),x[1])).join('')}<button type="button" class="chip more" data-a="more">${openMore===key?'닫기':all.length>top.length?`Heat 더보기 (${all.length})`:'Heat 검색·직접 입력'}</button></div>
+  return `<div class="mat" data-k="${k}"><div class="chips">${extra}${top.map(x=>chip(m,String(x[0]),x[1],x[2])).join('')}<button type="button" class="chip more" data-a="more">${openMore===key?'닫기':all.length>top.length?`Heat 더보기 (${all.length})`:'Heat 검색·직접 입력'}</button></div>
   ${openMore===key?`<div class="morebox"><input data-hq value="${esc(moreQ)}" placeholder="Heat 번호 검색 또는 직접 입력" autocomplete="off" autocapitalize="characters"><div class="chips" data-hl>${moreList(m)}</div></div>`:''}</div>`}
 function dbRowHTML(r,i){const d=isoData[r.iso],B=(d&&d.bom)||[],M=r.mats||[];
   const idx=new Map(M.map((m,k)=>[m.no,k]));
